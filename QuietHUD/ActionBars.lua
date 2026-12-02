@@ -162,7 +162,7 @@ woc.peekSet = function()
 	-- (the two keys and the controller boxes: asked again only after a binding or setting change, not on every bar write)
 	if woc.peekSetCache == nil then
 		local bound = GetBindingKey and (GetBindingKey("QUIETHUD_PEEK") or GetBindingKey("QUIETHUD_PEEKTOGGLE")) ~= nil
-		woc.peekSetCache = (bound or ((DB.peekPad or DB.peekPadTriggers) and ns.padSetUp())) and true or false
+		woc.peekSetCache = (bound or (woc.padTicked() and ns.padSetUp())) and true or false
 	end
 	return woc.peekSetCache
 end

@@ -88,12 +88,20 @@ local PAGES = {
 			right = { "peekTapCtrl", "Tap Ctrl to toggle", PEEK.tapHelp, untick = PEEK.holdKeys } },
 		{ "check", "peekShift", "While I hold Shift", PEEK.holdHelp, untick = PEEK.tapKeys,
 			right = { "peekTapShift", "Tap Shift to toggle", PEEK.tapHelp, untick = PEEK.holdKeys } },
-		-- (only with a controller enabled in the game's options, like the Controller rows)
-		{ "check", "peekPad", "While I hold LB and RB (controller)", "The whole HUD shows while you hold LB and RB together, and fades when you let go. It works whatever the buttons are bound to.", when = function() return ns.padSetUp() end },
-		{ "check", "peekPadTriggers", "While I hold LT and RT (controller)", "The whole HUD shows while you hold LT and RT together, and fades when you let go. It works whatever the triggers are bound to.", when = function() return ns.padSetUp() end },
 		{ "check", "peekLinger", "Stay shown while the mouse moves after I let go", "For the While I hold boxes and the hold key. Let go with the mouse still and the HUD fades after the short wait below. Let go while moving the mouse and it stays shown until the mouse stops, so you can reach a button and click it. Once the mouse is on an element with Mouse over ticked, that keeps it shown." },
 		{ "slider", "peekLingerSeconds", "Wait for the mouse (seconds)", 0.1, 2, 0.05, "%.2f", nil, nil, "With Stay shown while the mouse moves ticked: how long the HUD waits for the mouse to move after you let go, and how long the mouse can stop on the way before the HUD fades. Higher is easier to reach a button, lower fades sooner after a plain look.", 420 },
 		{ "note", "Or bind a key: Esc, Options, Keybindings, QuietHUD (one to hold, one to toggle)." },
+		-- The controller's own part, only with a controller enabled in the game's options (like the Controller rows): both of a
+		-- pair together (Nov 17), then a box for each button (Dec 2: a controller player on CurseForge, to read one trigger's
+		-- actions while the HUD is faded; the owner, "seperate tick boxes for JUST LB or JUST RB"). One box a line, the owner's
+		-- layout (Dec 2: "LB+RB / LT+RT / LB / RB / LT / RT") after two tries in the Alt rows' columns.
+		{ "heading", "Controller: hold to show the whole HUD", when = function() return ns.padSetUp() end },
+		{ "check", "peekPad", "LB+RB", "The whole HUD shows while you hold LB and RB together, and fades when you let go. One of them alone does nothing. It works whatever the buttons are bound to.", when = function() return ns.padSetUp() end },
+		{ "check", "peekPadTriggers", "LT+RT", "The whole HUD shows while you hold LT and RT together, and fades when you let go. One of them alone does nothing. It works whatever the buttons are bound to.", when = function() return ns.padSetUp() end },
+		{ "check", "peekPadLB", "LB", "The whole HUD shows while you hold LB, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end, gap = 8 },
+		{ "check", "peekPadRB", "RB", "The whole HUD shows while you hold RB, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
+		{ "check", "peekPadLT", "LT", "The whole HUD shows while you hold LT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
+		{ "check", "peekPadRT", "RT", "The whole HUD shows while you hold RT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
 		{ "heading", "Show in combat" },
 		{ "slider", "linger", "Stay shown after combat (seconds)", 0, 180, 1, "%.0f", nil, nil, "How long an element stays shown after a fight ends.", 420 },
 		{ "heading", "Weapon drawn" },
@@ -626,10 +634,11 @@ do
 			-- thing", Nov 10): one way by name, two as "A or B", more as "your keys"; a bound key reads "key" in the heading (its
 			-- name can be long) and by name in the hover text.
 			local mods, keys = {}, {}
-			local short = {} -- (each one's name for the heading: Alt, Ctrl, Shift, LB+RB)
+			local short = {} -- (each one's name for the heading: Alt, Ctrl, Shift, LB, and LB+RB for both together)
 			for _, m in ipairs({ { "Alt", "peekAlt", "peekTapAlt" }, { "Ctrl", "peekCtrl", "peekTapCtrl" },
 				{ "Shift", "peekShift", "peekTapShift" }, { "LB+RB", "peekPad", pad = true },
-				{ "LT+RT", "peekPadTriggers", pad = true } }) do
+				{ "LT+RT", "peekPadTriggers", pad = true }, { "LB", "peekPadLB", pad = true }, { "RB", "peekPadRB", pad = true },
+				{ "LT", "peekPadLT", pad = true }, { "RT", "peekPadRT", pad = true } }) do
 				local way = (DB[m[2]] and (not m.pad or ns.padSetUp())) and "hold " or (m[3] and DB[m[3]]) and "tap " or nil
 				if way then mods[#mods + 1], short[#short + 1] = way .. m[1], m[1] end
 			end
@@ -1254,6 +1263,7 @@ do
 				if item[1] == "check" then
 					-- A box right under a slider gets some room, so a click meant for the slider does not land on the box.
 					if prevKind == "slider" and not before[9] then y = y - 10 end
+					if item.gap then y = y - item.gap end -- (room above a box that starts a new group of boxes)
 					makeCheck(frame, y, item[3], item[2], item[4], nil, item.untick)
 					local r = item.right -- (a second box on the same row, in the right column)
 					if r then makeCheck(frame, y, r[2], r[1], r[3], WIN.col2, r.untick) end

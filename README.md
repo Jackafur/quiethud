@@ -28,7 +28,7 @@ Open the settings with `/qhud`, or from the game's options: Esc, Options, AddOns
 - New info: how long quest progress or a new zone keeps the tracker, the minimap and RestedXP up (up to 3 minutes). The chat has its own time on the Chat page.
 - Player frame: show the player frame while health or power is changing (off by default). Only the player frame comes up, and it fades a few seconds after the last change (3, or 8 for mana), so once you're topped off.
 - Fading out: how long elements take to fade out (the chat has its own time on the Chat page).
-- Show the whole HUD on demand: hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, QuietHUD), held or as a toggle. With a controller, hold LB and RB together, or LT and RT (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
+- Show the whole HUD on demand: hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, QuietHUD), held or as a toggle. With a controller (the Controller part of the page), hold LB and RB together, or LT and RT, or one button: LB, RB, LT or RT, a box for each (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
 - Target: Only an enemy target counts (off by default) leaves the HUD faded while you target a vendor, a quest giver or a friendly player.
 
 **Opacity** (how solid each thing is)

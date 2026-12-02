@@ -120,18 +120,24 @@ local function holdText(fs)
 	textHeld[fs] = textPass
 end
 
--- While I hold LB and RB / LT and RT (the Show when page, peekPad and peekPadTriggers; a controller player on CurseForge,
+-- While I hold LB, RB, LT or RT, a box for each (peekPadLB, peekPadRB, peekPadLT, peekPadRT, since Dec 2), and While I hold
+-- LB and RB / LT and RT together (peekPad, peekPadTriggers), all on the Show when page. A controller player on CurseForge,
 -- Nov 17: "hold L1+R1 and the hidden UI elements would show"). In controller mode the game keeps the shoulder buttons and the
 -- triggers for itself, so a key binding on them never runs, and its own switches for them (GamepadMode, Blizzard_Gamepad)
 -- were never called on the owner's setup either (a probe printed nothing). So the buttons are read as they are, whatever
 -- they are bound to: the controller's state (C_GamePad.GetDeviceMappedState). No event says a controller button went down.
 -- Cost: one state read per tenth of a second (also while a fade runs every frame), only while a controller is what you play
--- with (ns.padActive) and one of the two boxes is ticked, plus one name lookup per button held; nothing for anyone else.
+-- with (ns.padActive) and one of the six boxes is ticked, plus one name lookup per button held; nothing for anyone else.
+-- It answers per pair, the boxes already counted: the shoulder buttons' way is held, the triggers' way is held.
 -- (on woc, not a local: update() is at Lua 5.1's limit of 60 outside names)
 do
 	local padAt, hud, trig = -1, false, false
+	woc.padTicked = function()
+		return DB.peekPad or DB.peekPadTriggers or DB.peekPadLB or DB.peekPadRB or DB.peekPadLT or DB.peekPadRT or false
+	end
 	woc.padHeld = function(now)
-		if not (ns.padActive and (DB.peekPad or DB.peekPadTriggers) and C_GamePad and C_GamePad.GetDeviceMappedState) then
+		if not (ns.padActive and woc.padTicked()
+			and C_GamePad and C_GamePad.GetDeviceMappedState) then
 			hud, trig = false, false
 			return false, false
 		end
@@ -151,9 +157,10 @@ do
 			end
 		end
 		local wasHud, wasTrig = hud, trig
-		hud, trig = lb and rb, lt and rt
+		hud = ((DB.peekPadLB and lb) or (DB.peekPadRB and rb) or (DB.peekPad and lb and rb)) and true or false
+		trig = ((DB.peekPadLT and lt) or (DB.peekPadRT and rt) or (DB.peekPadTriggers and lt and rt)) and true or false
 		-- (a let-go, for Stay shown while the mouse moves after I let go)
-		if woc.peekLetGo and ((wasHud and not hud and DB.peekPad) or (wasTrig and not trig and DB.peekPadTriggers)) then
+		if woc.peekLetGo and ((wasHud and not hud) or (wasTrig and not trig)) then
 			woc.peekLetGo()
 		end
 		return hud, trig
@@ -276,8 +283,7 @@ local function update(dt)
 	end
 	local padHud, padTrig = woc.padHeld(now)
 	local showAll = edit or now < ns.peekUntil or (DB.peekAlt and IsAltKeyDown()) or (DB.peekCtrl and IsControlKeyDown())
-		or (DB.peekShift and IsShiftKeyDown()) or (DB.peekPad and padHud)
-		or (DB.peekPadTriggers and padTrig) or now < ns.peekLingerUntil
+		or (DB.peekShift and IsShiftKeyDown()) or padHud or padTrig or now < ns.peekLingerUntil
 	-- (the bars as if the whole HUD were not shown, for a bar with Show with unticked: woc.barsCurOwn below)
 	local barsOwnWanted = vis.bars and true or false
 	if showAll then

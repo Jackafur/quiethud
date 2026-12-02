@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.7.5-beta4
+
+A test build. Your settings carry over. Everything in 1.7.5-beta3, plus:
+
+### Added
+
+- **One shoulder button or one trigger shows the whole HUD** on a controller: the Show when page has a Controller part now, one box a line: LB+RB and LT+RT as before, then new boxes for LB, RB, LT and RT. Holding a ticked button shows the HUD, so you can read a trigger's actions while everything is faded. Tick as many as you like. Off by default.
+
+### Fixed
+
+- **Forever Dual Gathering:** switching QuietHUD off, or unticking the minimap's Fade, while its HUD or a scan had the minimap left the minimap, or the buttons around it, faded afterwards. They come back to full now.
+- **Forever Dual Gathering's HUD:** with the minimap's Shown at 1.00, the buttons around it stopped just short of full while its HUD was on. They come up all the way now.
+- **Forever Dual Gathering's HUD:** an addon's minimap pin that sets its own opacity (RestedXP's step pin) blinked in its HUD while the minimap was faded. It stays faded with the rest now.
+- **Forever Dual Gathering's HUD:** after a fade to hidden the buttons around the minimap (the zone name, tracking, mail) could stay gone until its HUD went off. They come back now.
+- **Forever Dual Gathering's HUD with Darken the minimap ticked:** after a scan from its HUD the buttons around the minimap stood at full and flickered. They stay faded now.
+
 ## 1.7.5-beta3
 
 A test build. Your settings carry over. Everything in 1.7.5-beta2, plus:

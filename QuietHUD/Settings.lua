@@ -79,6 +79,10 @@ local DEFAULTS = {
 	peekTapShift = false,
 	peekPad = false, -- holding LB and RB together on a controller shows the whole HUD (Loop.lua)
 	peekPadTriggers = false, -- the same for LT and RT
+	peekPadLB = false, -- holding just this one button shows it, a box for each of the four
+	peekPadRB = false,
+	peekPadLT = false,
+	peekPadRT = false,
 	peekLinger = false, -- let go of a hold key (or the hold binding): the whole HUD stays while the cursor moves (Loop.lua)
 	peekLingerSeconds = 0.4, -- (how long it waits for the cursor to move, at the let-go and between moves)
 	bagAlpha = 1, -- (0 = Global; solid by default, as the tooltips)

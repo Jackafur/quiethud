@@ -36,14 +36,27 @@ do
 		local ok, p = pcall(part.GetParent, part)
 		return ok and p ~= nil and (p == Minimap or p == MinimapCluster or (mapAncestors and mapAncestors[p])) and true or false
 	end
+	-- While Forever Dual Gathering has the map out: a part it hid (the clock, the calendar, the map's border). Hidden, or at 0
+	-- when QuietHUD did not set 0 (in a fight it may only set the 0). A last step of a fade just above 0 counts as QuietHUD's
+	-- 0: if the game reads it back as 0 the part was taken as FDG's and stayed gone until its HUD went off (the owner's
+	-- recording, Dec 2: the zone name, tracking and mail buttons).
+	local function hiddenByFdg(part)
+		local okS, shown = pcall(part.IsShown, part)
+		if okS and shown == false then return true end
+		local okR, seen = pcall(part.GetAlpha, part)
+		return okR and type(seen) == "number" and not (issecretvalue and issecretvalue(seen)) and seen < 0.001
+			and not (mapPartSet[part] and mapPartSet[part] < 0.01)
+	end
 	local function keepMapPart(part, a)
-		-- (not while Forever Dual Gathering has the map out, or as it hands it back: it hides the clock and others for its
-		-- scan, then puts back the faded opacity it saved, which is not their own; see mapMoved)
+		-- (not in the frame Forever Dual Gathering hands the map back in, and not a part it hid: it hides the clock and others
+		-- for its scan or its HUD, then puts back the faded opacity it saved, which is not their own; see mapMoved. The parts
+		-- it does not hide are kept faded in its HUD as on the normal map: an addon's pin set again as it redraws blinked
+		-- there, audit Dec 2, F2)
 		-- (and never a 0: its HUD sets the clock, the calendar and the map's border to 0 just BEFORE it takes the map, and that
 		-- is not their own either; audit Nov 29, F1. A 0 needs no fading, so nothing is lost: the next pass over the parts
 		-- takes it as the part's own if it stays.)
 		if mapBusy or not mapFactor or not mapParts or type(a) ~= "number" or (issecretvalue and issecretvalue(a)) or a == 0
-			or not onMap(part) or mapOut() then return end
+			or not onMap(part) or mapBackAt == GetTime() or (mapLifted and hiddenByFdg(part)) then return end
 		if mapPartSet[part] and math.abs(a - mapPartSet[part]) < 0.01 then return end
 		mapParts[part] = a
 		local want = a * mapFactor
@@ -187,14 +200,9 @@ do
 			-- map's border): those are its own until it hands the map back, and it takes any opacity set on them as the one to
 			-- put back then (mapMoved puts them right after). Its HUD keeps the map out for as long as it is on, and the parts
 			-- it does not hide (the zone name's button, the tracking button, the mail icon) stayed at the opacity they had
-			-- (audit Nov 29, F2). Hidden, or at 0 when QuietHUD did not set 0: its hide (in a fight it may only set the 0).
+			-- (audit Nov 29, F2).
 			local function fadeUnlessHidden(part)
-				local okS, shown = pcall(part.IsShown, part)
-				if okS and shown == false then return end
-				local okR, seen = pcall(part.GetAlpha, part)
-				if okR and type(seen) == "number" and not (issecretvalue and issecretvalue(seen)) and seen < 0.001
-					and not (mapPartSet[part] and mapPartSet[part] < 0.001) then return end
-				fadeMapPart(part, a)
+				if not hiddenByFdg(part) then fadeMapPart(part, a) end
 			end
 			eachMapPart(MinimapCluster, fadeUnlessHidden)
 			eachMapPart(Minimap, fadeUnlessHidden)
@@ -334,12 +342,15 @@ do
 		prepMapParts()
 		local shape = mapShape()
 		if a >= 0.995 then
-			if mapMaskStep then
-				-- (while Forever Dual Gathering has the map out the mask waits: mapMaskStep stays, so it is set at the hand-back)
-				if not mapLifted then
-					mapMaskStep, mapMaskFactor = nil, nil
-					setMapMask(originalMask(mapMaskShape or shape))
-				end
+			-- (while Forever Dual Gathering has the map out the mask waits: mapMaskStep stays, so it is set at the hand-back)
+			if mapMaskStep and not mapLifted then
+				mapMaskStep = nil
+				setMapMask(originalMask(mapMaskShape or shape))
+			end
+			-- (the parts with or without a mask of ours on: they fade while it has the map out, the mask does not, so with the
+			-- map at full as it took it the parts stayed faded at full, and with QuietHUD switched off; audit Dec 2, G1)
+			if mapFactor then
+				mapMaskFactor = nil
 				restoreMapParts()
 			end
 			applyMapList(1)
@@ -738,6 +749,15 @@ do
 		mapBusy = false
 		mapMaskPartsAt, mapDimPartsAt = 0, 0 -- (the other parts at the next update, faded if the map is)
 	end
+	-- A write at full that waited while Forever Dual Gathering had the map out (applyMinimapMask) is made a frame after the
+	-- hand-back, once FDG has put back the faded mask of ours it saved at the start. With QuietHUD switched off or the
+	-- Minimap row's Fade unticked during its HUD, that waited write was the last one (the loop writes the map no more), and
+	-- the map stayed faded until QuietHUD was switched on again or a reload. With QuietHUD writing the map, the next update
+	-- would make the same write; whichever comes first does it.
+	local function fullMaskBack()
+		if mapLifted or not mapMaskStep or (mapA or 1) < 0.995 then return end
+		applyMinimapMask(1)
+	end
 	local fdgSaid = false
 	local function mapMoved()
 		local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or rawget(_G, "IsAddOnLoaded")
@@ -768,9 +788,14 @@ do
 			end
 		else
 			mapBackAt = GetTime()
-			mapMaskStep = -1 -- (our mask, or the map's own at full, set again at the next update)
+			local owed = mapMaskStep ~= nil and (mapA or 1) >= 0.995 -- (ours was on, and the last write wanted the map at full)
+			-- (our mask, or the map's own at full, set again at the next update. Only if one of ours was on: marked every time,
+			-- a QuietHUD that is switched off wrote the mask after every second hand-back, and the darkened map's parts stood
+			-- at full in FDG's HUD after a scan from it; audit Dec 2, G2 and F3)
+			if mapMaskStep then mapMaskStep = -1 end
 			iconStep = nil
 			C_Timer.After(0, putPartsBack)
+			if owed then C_Timer.After(0, fullMaskBack) end
 		end
 		if ns.wakeLoop then ns.wakeLoop() end
 	end
@@ -793,7 +818,8 @@ do
 			mapMode = mode
 			woc.applied.map = nil -- (each mode sets the group's frames its own way: written again)
 		end
-		if mode ~= "mask" and mapMaskStep then applyMinimapMask(1) end
+		-- (not while FDG has the map out: the mask waits for the hand-back, and the parts are the dark layer's by then)
+		if mode ~= "mask" and mapMaskStep and not mapLifted then applyMinimapMask(1) end
 		if mode ~= "dark" and mapDimApplied then applyMinimapAlpha(1) end
 		applyCover(a)
 		-- (before the parts are faded, so a new arrow fades with them)
