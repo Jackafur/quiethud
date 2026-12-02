@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.5-beta2
+
+A test build. Your settings carry over. Everything in 1.7.5-beta1, plus:
+
+### Changed
+
+- **WackyBars' two Caps bars** (WackyBars 0.6.0 and later) follow their row on the Action bars page and move with Pixel shift, like its other bars.
+- `install.ps1` finds WoW in a Lutris install on Linux by itself.
+
 ## 1.7.5-beta1
 
 A test build. Your settings carry over.

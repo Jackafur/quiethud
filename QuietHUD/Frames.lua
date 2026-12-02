@@ -55,7 +55,8 @@ local BAR_DEFS = {
 -- slot it shows. So a WackyBars button follows that bar's row on the Action bars page: Fade, Mouse over, Low health, Low
 -- mana, Hide hotkeys, Hide names (the owner, 2026-11-10: "wbars should just mirror these settings"). A holder has no size
 -- and no mouse; its qhudButtons (a list WackyBars keeps) count for mouse over and get the hotkey and name hiding.
-local WB_BARS = { "Plain", "Shift", "Ctrl", "Alt", "MousePlain", "MouseShift", "MouseCtrl", "MouseAlt", "MouseHyper" }
+-- (Caps, MouseCaps: WackyBars' two bars for a held key, Nov 26; they follow their plain bar's row)
+local WB_BARS = { "Plain", "Shift", "Ctrl", "Alt", "MousePlain", "MouseShift", "MouseCtrl", "MouseAlt", "MouseHyper", "Caps", "MouseCaps" }
 local WB_HOLDERS = {}
 for i, def in ipairs(BAR_DEFS) do
 	WB_HOLDERS[i] = {}

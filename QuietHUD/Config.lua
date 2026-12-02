@@ -605,7 +605,8 @@ do
 			rowY = rowY - 24
 		end
 		local WB_NAMES = { Plain = "Keyboard", Shift = "Shift keyboard", Ctrl = "Ctrl keyboard", Alt = "Alt keyboard",
-			MousePlain = "Mouse", MouseShift = "Shift mouse", MouseCtrl = "Ctrl mouse", MouseAlt = "Alt mouse", MouseHyper = "Hypershift" }
+			MousePlain = "Mouse", MouseShift = "Shift mouse", MouseCtrl = "Ctrl mouse", MouseAlt = "Alt mouse", MouseHyper = "Hypershift",
+			Caps = "Caps keyboard", MouseCaps = "Caps mouse" }
 		controls[#controls + 1] = function()
 			local names, any = {}, false
 			for i = 1, #BAR_DEFS do

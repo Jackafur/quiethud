@@ -272,7 +272,7 @@ local SHIFT_FRAMES = {
 		"MultiBar7", "MultiBar8", "StanceBar", "PetActionBar", "PossessActionBar", "StatusTrackingBarManager", "MicroMenuContainer",
 		"BagsBar", "MultiCastActionBarFrame", "GamepadMainActionBarFrame",
 		"WackyBarsPlain", "WackyBarsShift", "WackyBarsCtrl", "WackyBarsAlt", "WackyBarsMousePlain", "WackyBarsMouseShift",
-		"WackyBarsMouseCtrl", "WackyBarsMouseAlt", "WackyBarsMouseHyper",
+		"WackyBarsMouseCtrl", "WackyBarsMouseAlt", "WackyBarsMouseHyper", "WackyBarsCaps", "WackyBarsMouseCaps",
 	},
 	units ={ "PlayerFrame", "PlayerCastingBarFrame", "TargetFrame", "FocusFrame", "PetFrame", "PartyFrame" },
 }
