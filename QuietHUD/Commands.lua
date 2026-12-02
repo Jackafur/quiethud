@@ -23,7 +23,7 @@ SlashCmdList["QUIETHUD"] = function(msg)
 	elseif cmd == "toggle" then
 		toggleDrawn()
 	elseif cmd == "target" or cmd == "t" then
-		print("QuietHUD: turn quest targeting on in /qhud, Extras, then use the QuietHUD key (Keybindings, AddOns) or the macro /click QuietHUDTargetButton")
+		print("QuietHUD: turn quest targeting on in /qhud, Extras, then bind its key (Esc, Options, Keybindings, QuietHUD, \"Target highlighted quest mob\") or use the macro /click QuietHUDTargetButton")
 	elseif cmd == "quest" or cmd == "q" then
 		ns.questUntil = GetTime() + (DB.questSeconds or 10)
 	elseif cmd == "map" then
@@ -170,7 +170,7 @@ SlashCmdList["QUIETHUD"] = function(msg)
 	elseif cmd == "peek" then
 		-- The "hold to show" key sends "down" when it is pressed and "up" when it is released. Typed without either, it toggles.
 		-- It runs out after two minutes, so a key release the game never saw (focus lost) cannot leave the HUD stuck on.
-		-- The "Toggle the whole HUD" key sends "toggle": it stays on until pressed again (no key release to miss, so no time limit).
+		-- The "Show all (toggle)" key sends "toggle": it stays on until pressed again (no key release to miss, so no time limit).
 		local peekNow = GetTime()
 		if rest == "down" then
 			ns.peekUntil = peekNow + 120
@@ -203,6 +203,7 @@ SlashCmdList["QUIETHUD"] = function(msg)
 		-- purpose (the owner, Nov 13: people "dont read shit and cant find minerals and try to message me about it"): while it
 		-- is on, the game's own minimap icons (town icons) are off whenever the map is below full; while a tracking spell is on
 		-- (herbs, ore, creatures) it steps aside and the game's icons stay.
+		rest = rest:lower() -- (OFF, On, Size 20 as well; audit Nov 29, F5)
 		if rest == "test" then
 			if not (ns.arrowTest and pcall(GetPlayerFacing) and GetPlayerFacing()) then
 				print("QuietHUD: the test needs the open world (the game does not say which way you face in here)")

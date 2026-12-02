@@ -28,7 +28,7 @@ Open the settings with `/qhud`, or from the game's options: Esc, Options, AddOns
 - New info: how long quest progress or a new zone keeps the tracker, the minimap and RestedXP up (up to 3 minutes). The chat has its own time on the Chat page.
 - Player frame: show the player frame while health or power is changing (off by default). Only the player frame comes up, and it fades a few seconds after the last change (3, or 8 for mana), so once you're topped off.
 - Fading out: how long elements take to fade out (the chat has its own time on the Chat page).
-- Show the whole HUD on demand: hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, AddOns, QuietHUD), held or as a toggle. With a controller, hold LB and RB together, or LT and RT (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
+- Show the whole HUD on demand: hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, QuietHUD), held or as a toggle. With a controller, hold LB and RB together, or LT and RT (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
 - Target: Only an enemy target counts (off by default) leaves the HUD faded while you target a vendor, a quest giver or a friendly player.
 
 **Opacity** (how solid each thing is)
@@ -148,7 +148,7 @@ A key that works like Tab, but only through the mobs your quest needs. **It's ex
 the beta reports quest and tooltip data. It's off by default, and bug reports are welcome. Here's how to use it.
 
 1. **Turn it on.** Open `/qhud`, go to the **Extras** page, and tick "Enable quest-mob targeting key".
-2. **Bind a key.** Esc, Options, Keybindings, AddOns, QuietHUD, "Target highlighted quest mob". (In a
+2. **Bind a key.** Esc, Options, Keybindings, QuietHUD, "Target highlighted quest mob". (In a
    macro, `/click QuietHUDTargetButton` does the same.)
 3. **Turn on enemy nameplates.** The key reads the nameplates of the enemies around you to find quest mobs. With
    nameplates off it can still reach a "kill X" objective by name (see below), but not item-drop quests.
@@ -184,7 +184,7 @@ the nameplates to show. The message "quest targeting is off" means the Extras ch
 | `/qhud` | Open the settings menu |
 | `/qhud toggle` | Flip the "weapon drawn" state by hand, until you next draw or sheathe (not in Ghost Wolf or a druid form) |
 | `/qhud myarrow on` or `off` | QuietHUD's own minimap arrow for Questie players. It hides the game's town icons, so read "Your own arrow" above first |
-| `/qhud peek` | Show the whole HUD for two minutes, or until you use it again. The "Show all (hold)" key uses `peek down` and `peek up`; `peek toggle` (the "Toggle the whole HUD" key) stays on until you use it again |
+| `/qhud peek` | Show the whole HUD for two minutes, or until you use it again. The "Show all (hold)" key uses `peek down` and `peek up`; `peek toggle` (the "Show all (toggle)" key) stays on until you use it again |
 | `/qhud shift [on\|off\|now]` | Pixel shift (experimental): show what it's doing, turn it on or off, or move to its next position now. Off puts every frame back where it was |
 | `/qhud reset` | Reset all settings to defaults |
 | `/qhud quest`, `/qhud map`, `/qhud chat` | Show that element for a few seconds |

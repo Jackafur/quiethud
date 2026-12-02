@@ -39,7 +39,10 @@ do
 	local function keepMapPart(part, a)
 		-- (not while Forever Dual Gathering has the map out, or as it hands it back: it hides the clock and others for its
 		-- scan, then puts back the faded opacity it saved, which is not their own; see mapMoved)
-		if mapBusy or not mapFactor or not mapParts or type(a) ~= "number" or (issecretvalue and issecretvalue(a))
+		-- (and never a 0: its HUD sets the clock, the calendar and the map's border to 0 just BEFORE it takes the map, and that
+		-- is not their own either; audit Nov 29, F1. A 0 needs no fading, so nothing is lost: the next pass over the parts
+		-- takes it as the part's own if it stays.)
+		if mapBusy or not mapFactor or not mapParts or type(a) ~= "number" or (issecretvalue and issecretvalue(a)) or a == 0
 			or not onMap(part) or mapOut() then return end
 		if mapPartSet[part] and math.abs(a - mapPartSet[part]) < 0.01 then return end
 		mapParts[part] = a
@@ -96,10 +99,13 @@ do
 		return frame
 	end
 
+	-- The frames between the cluster and the map (mapAncestors) are learned once, and never while Forever Dual Gathering has
+	-- the map out: learned then, they were FDG's frames, and the map's own container was faded like a part, the map inside
+	-- it with it (audit Nov 29, F4). Until they are known no part is faded (see fadeMapAround).
 	local function prepMapParts()
 		mapParts = mapParts or {}
 		mapPartSet = mapPartSet or {}
-		if not mapAncestors then
+		if not mapAncestors and not mapLifted then
 			mapAncestors = {}
 			local f = Minimap:GetParent()
 			while f and f ~= UIParent do
@@ -169,14 +175,30 @@ do
 			clusterFree = true
 		end
 		mapFactor = a
-		-- (not while Forever Dual Gathering has the map out: it hides some parts for its scan; mapMoved puts them back after)
-		local ok, err = true, nil
-		if not mapLifted then
-			ok, err = pcall(function()
+		local ok, err = pcall(function()
+			-- (the frames the map sits in are not known yet: QuietHUD first looked while FDG had the map out; see prepMapParts)
+			if not mapAncestors then return end
+			if not mapLifted then
 				fadeMapParts(MinimapCluster, a)
 				fadeMapParts(Minimap, a)
-			end)
-		end
+				return
+			end
+			-- While Forever Dual Gathering has the map out the parts fade on, except the ones it hid (the clock, the calendar, the
+			-- map's border): those are its own until it hands the map back, and it takes any opacity set on them as the one to
+			-- put back then (mapMoved puts them right after). Its HUD keeps the map out for as long as it is on, and the parts
+			-- it does not hide (the zone name's button, the tracking button, the mail icon) stayed at the opacity they had
+			-- (audit Nov 29, F2). Hidden, or at 0 when QuietHUD did not set 0: its hide (in a fight it may only set the 0).
+			local function fadeUnlessHidden(part)
+				local okS, shown = pcall(part.IsShown, part)
+				if okS and shown == false then return end
+				local okR, seen = pcall(part.GetAlpha, part)
+				if okR and type(seen) == "number" and not (issecretvalue and issecretvalue(seen)) and seen < 0.001
+					and not (mapPartSet[part] and mapPartSet[part] < 0.001) then return end
+				fadeMapPart(part, a)
+			end
+			eachMapPart(MinimapCluster, fadeUnlessHidden)
+			eachMapPart(Minimap, fadeUnlessHidden)
+		end)
 		if not ok then mapLog("could not fade the minimap parts: " .. tostring(err)) end
 		for _, name in ipairs(LISTS.map) do
 			local f = name ~= "MinimapCluster" and _G[name]
@@ -287,6 +309,11 @@ do
 			-- (set while Forever Dual Gathering has the map out, or put back as it hands it over: the faded mask of ours it saved
 			-- at the start, not the map's own; ours is set again at the next update)
 			if mapOut() then
+				if mapMaskStep then mapMaskStep = -1 end
+				return
+			end
+			-- (Forever Dual Gathering's HUD sets its own mask, a plain square, just BEFORE it takes the map: never the map's own)
+			if type(asset) == "string" and asset:find("ForeverDualGathering", 1, true) then
 				if mapMaskStep then mapMaskStep = -1 end
 				return
 			end
@@ -680,38 +707,36 @@ do
 		return false
 	end
 	-- The parts' own opacity when the map was taken out. FDG hides some of them (the clock, the calendar, the map's border)
-	-- for its scan and, as it hands the map back, puts back the opacity it saved, which was QuietHUD's faded one. A frame
-	-- later, when it is done, each gets its own back (faded again if the map is faded).
+	-- while it has the map and, as it hands the map back, puts back the opacity it saved, which was QuietHUD's faded one. A
+	-- frame later, when it is done, each gets its own back (faded again if the map is faded). Only the own opacity QuietHUD
+	-- knows (the parts it has faded): a part is never read at the lift, because its HUD hides them BEFORE it takes the map,
+	-- so they read its 0 then, and that 0 was written over its put-back and stayed until a reload (audit Nov 29, F1). A part
+	-- QuietHUD has not faded gets its own back from FDG.
 	local liftOwn
 	local function rememberParts()
-		prepMapParts()
-		liftOwn = {}
-		local function remember(part)
-			local own = mapParts[part]
-			if own == nil then
-				local ok, a = pcall(part.GetAlpha, part)
-				if ok and type(a) == "number" and not (issecretvalue and issecretvalue(a)) then own = a end
-			end
-			if own ~= nil then liftOwn[part] = own end
-		end
-		pcall(eachMapPart, MinimapCluster, remember)
-		pcall(eachMapPart, Minimap, remember)
+		-- (added to one not put back yet: a scan from FDG's HUD hands the map back and takes it again in the same frame, and
+		-- what the first lift knew is still needed at the last hand-back)
+		liftOwn = liftOwn or {}
+		for part, own in pairs(mapParts or {}) do liftOwn[part] = own end
 	end
 	local function putPartsBack()
+		if not liftOwn or mapLifted then return end -- (taken out again since: kept for the next hand-back)
 		local own = liftOwn
 		liftOwn = nil
-		if not own or mapLifted then return end
 		mapBusy = true
 		for part, a in pairs(own) do
-			if mapFactor then
-				mapParts[part] = a
-				mapPartSet[part] = a * mapFactor
-				pcall(part.SetAlpha, part, a * mapFactor)
-			else
-				pcall(part.SetAlpha, part, a)
+			if onMap(part) then
+				if mapFactor then
+					mapParts[part] = a
+					mapPartSet[part] = a * mapFactor
+					pcall(part.SetAlpha, part, a * mapFactor)
+				else
+					pcall(part.SetAlpha, part, a)
+				end
 			end
 		end
 		mapBusy = false
+		mapMaskPartsAt, mapDimPartsAt = 0, 0 -- (the other parts at the next update, faded if the map is)
 	end
 	local fdgSaid = false
 	local function mapMoved()
@@ -723,10 +748,14 @@ do
 		mapLifted = out
 		if out then
 			-- (its scan hid the icons just before it took the map, in the same frame: that was not the icons' own size. Its HUD
-			-- does not hide them, and keeps the map out for as long as it is on: there they get their own size back meanwhile)
+			-- does not hide them, and keeps the map out for as long as it is on: there they get their own size back meanwhile,
+			-- and our arrow steps aside until the map is back. With our arrow up they stayed at 0 in the HUD, herbs and ore too,
+			-- and our arrow rode along into it; audit Nov 29, F3)
 			if iconAt == GetTime() then
 				iconScale = iconPrev
 				if arrowOn then sizeArrow() end -- (our arrow took that 0 as its size too)
+			elseif arrowOn then
+				showArrow(false) -- (the game's icons at their own size, our arrow and the party dots hidden)
 			elseif iconsShrunk then
 				setIconScale(gameIconScale())
 				iconsShrunk = false
@@ -783,12 +812,17 @@ do
 		end
 	end
 
-	-- /qhud myarrow test: the arrow and the made-up party for 30 seconds, then back to what the setting says.
+	-- /qhud myarrow test: the arrow and the made-up party for 30 seconds, then back to what the setting says. The map is set
+	-- here at the start and at the end, not left to the loop: with QuietHUD switched off or the Minimap row's Fade unticked
+	-- the loop does not set the map, so the test drew nothing, and one switched off during the test left the arrow up and the
+	-- game's icons off (audit Nov 29, F5).
 	ns.arrowTest = function()
 		testUntil = GetTime() + 30
+		applyMap(mapA or 1)
 		if arrowOn then watchDots() end
 		C_Timer.After(30.1, function()
 			testUntil = nil
+			applyMap(mapA or 1)
 			if watchDots then watchDots() end
 			if ns.wakeLoop then ns.wakeLoop() end
 		end)
@@ -797,8 +831,11 @@ do
 
 	-- Why the own arrow is not showing right now, in words for the player (nil: nothing is in its way), and whether it shows
 	-- (/qhud myarrow says it; the owner, Nov 24, on a flight with the game's bright arrow: "i think myarrow isnt actually on").
-	-- The same conditions as applyMap's, in the order a player can do something about them.
+	-- The same conditions as applyMap's, in the order a player can do something about them. Up is up, whatever the settings
+	-- look like: Fade unticked with a Shown of its own below full holds the map faded, and the arrow is up then (it said Fade
+	-- was in its way; audit Nov 29, F5).
 	ns.arrowWhy = function()
+		if arrowOn then return nil, true end
 		local why
 		if not DB.mapArrow then
 			why = "it is OFF"
@@ -806,7 +843,7 @@ do
 			why = "Questie is not loaded"
 		elseif DB.enabled == false then
 			why = "QuietHUD is switched off"
-		elseif DB.fadeMinimap == false then
+		elseif DB.fadeMinimap == false and (mapA or 1) >= 0.995 then
 			why = "Fade is unticked on the Minimap row (Elements page), so the minimap stays as the game draws it"
 		elseif DB.mapDarken then
 			why = "Darken the minimap is ticked (Opacity page), and the dark layer dims the game's arrow already"
@@ -816,7 +853,7 @@ do
 			why = "a tracking spell is on (" .. tostring(trackingName or "see the tracking button on the minimap")
 				.. "), and it steps aside so what you track stays on the map"
 		elseif mapLifted then
-			why = "Forever Dual Gathering is scanning with the minimap"
+			why = "Forever Dual Gathering has the minimap right now (its HUD, or a scan)"
 		else
 			local ok, facing = pcall(GetPlayerFacing)
 			if not (ok and type(facing) == "number") then

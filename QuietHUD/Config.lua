@@ -93,7 +93,7 @@ local PAGES = {
 		{ "check", "peekPadTriggers", "While I hold LT and RT (controller)", "The whole HUD shows while you hold LT and RT together, and fades when you let go. It works whatever the triggers are bound to.", when = function() return ns.padSetUp() end },
 		{ "check", "peekLinger", "Stay shown while the mouse moves after I let go", "For the While I hold boxes and the hold key. Let go with the mouse still and the HUD fades after the short wait below. Let go while moving the mouse and it stays shown until the mouse stops, so you can reach a button and click it. Once the mouse is on an element with Mouse over ticked, that keeps it shown." },
 		{ "slider", "peekLingerSeconds", "Wait for the mouse (seconds)", 0.1, 2, 0.05, "%.2f", nil, nil, "With Stay shown while the mouse moves ticked: how long the HUD waits for the mouse to move after you let go, and how long the mouse can stop on the way before the HUD fades. Higher is easier to reach a button, lower fades sooner after a plain look.", 420 },
-		{ "note", "Or bind a key: Esc, Options, Keybindings, AddOns, QuietHUD (one to hold, one to toggle)." },
+		{ "note", "Or bind a key: Esc, Options, Keybindings, QuietHUD (one to hold, one to toggle)." },
 		{ "heading", "Show in combat" },
 		{ "slider", "linger", "Stay shown after combat (seconds)", 0, 180, 1, "%.0f", nil, nil, "How long an element stays shown after a fight ends.", 420 },
 		{ "heading", "Weapon drawn" },
@@ -167,7 +167,7 @@ local PAGES = {
 		{ "note", "Drag any open bag by its title bar; they move together. With BlizzMove, BlizzMove moves them." },
 		{ "heading", "Quest-mob key (experimental)" },
 		{ "check", "questTarget", "Enable quest-mob targeting key" },
-		{ "note","Works like Tab, but only through the mobs your highlighted quest needs: each press goes to the next one. Needs enemy nameplates on (a kill objective can still be reached by name without). After ticking this, bind the key: Esc, Options, Keybindings, AddOns, QuietHUD, \"Target highlighted quest mob\"." },
+		{ "note","Works like Tab, but only through the mobs your highlighted quest needs: each press goes to the next one. Needs enemy nameplates on (a kill objective can still be reached by name without). After ticking this, bind the key: Esc, Options, Keybindings, QuietHUD, \"Target highlighted quest mob\"." },
 	} },
 	{ title = "About", items = {
 		{ "about" },

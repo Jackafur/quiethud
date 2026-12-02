@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.5-beta3
+
+A test build. Your settings carry over. Everything in 1.7.5-beta2, plus:
+
+### Fixed
+
+- **Forever Dual Gathering's HUD:** after its HUD went off, the clock, the calendar button and the minimap's border could stay invisible until a reload, even with QuietHUD switched off. They come back now.
+- **Forever Dual Gathering's HUD:** while it was on, the buttons around the minimap (the zone name, tracking, mail) stayed at the opacity they had when it went on. They fade with the minimap again.
+- **Forever Dual Gathering's HUD with your own minimap arrow** (`/qhud myarrow on`): herbs, ore and the game's other icons were missing in its HUD, and QuietHUD's arrow came along into it. While the HUD is on, the game's icons are back and QuietHUD's arrow steps aside. It comes back when the HUD goes off.
+- **Forever Dual Gathering's HUD:** after its HUD had been on once, the minimap could turn square whenever it came back to full opacity (also in Edit Mode or with QuietHUD switched off) until a reload. It stays round now.
+- **Forever Dual Gathering before QuietHUD's first fade:** with QuietHUD switched off or the minimap's Fade unticked at login, a scan or its HUD before you switched it on could make the minimap fade further than set and go blank in buildings and cities. Fixed.
+- **`/qhud myarrow`** takes capital letters (`OFF`, `On`, `Size 20`). It says the arrow is showing when it is, also with the minimap's Fade unticked and a Shown of its own. `/qhud myarrow test` works with QuietHUD switched off or the minimap's Fade unticked, and puts the game's icons back after its 30 seconds even if you switch QuietHUD off meanwhile.
+- **Key bindings:** the settings window, `/qhud target` and the README still sent you to Keybindings, AddOns. QuietHUD's keys have their own section since 1.7.5-beta1: Esc, Options, Keybindings, QuietHUD.
+- `install.ps1` stops with "WoW not found" when it can't find the game folder, instead of copying the files into the folder you ran it from.
+
 ## 1.7.5-beta2
 
 A test build. Your settings carry over. Everything in 1.7.5-beta1, plus:
