@@ -83,6 +83,7 @@ local DEFAULTS = {
 	peekPadRB = false,
 	peekPadLT = false,
 	peekPadRT = false,
+	peekPadStay = false, -- after letting go of one of the six, the whole HUD stays shown for mouseSeconds (Loop.lua)
 	peekLinger = false, -- let go of a hold key (or the hold binding): the whole HUD stays while the cursor moves (Loop.lua)
 	peekLingerSeconds = 0.4, -- (how long it waits for the cursor to move, at the let-go and between moves)
 	bagAlpha = 1, -- (0 = Global; solid by default, as the tooltips)

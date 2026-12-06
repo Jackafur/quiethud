@@ -102,6 +102,8 @@ local PAGES = {
 		{ "check", "peekPadRB", "RB", "The whole HUD shows while you hold RB, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
 		{ "check", "peekPadLT", "LT", "The whole HUD shows while you hold LT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
 		{ "check", "peekPadRT", "RT", "The whole HUD shows while you hold RT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
+		-- (Dec 5, the same controller player: the let-go waits as long as a mouse move does; the owner's yes)
+		{ "check", "peekPadStay", "Stay shown after I let go, for the Mouse move time", "For the six boxes above. After you let go, the whole HUD stays shown for the seconds set under Mouse move (Stay shown after the mouse stops), then fades. Picking up the mouse does not cut it short. Hold the button a moment: a very quick tap can be missed. Unticked, it fades as soon as you let go.", when = function() return ns.padSetUp() end, gap = 8 },
 		{ "heading", "Show in combat" },
 		{ "slider", "linger", "Stay shown after combat (seconds)", 0, 180, 1, "%.0f", nil, nil, "How long an element stays shown after a fight ends.", 420 },
 		{ "heading", "Weapon drawn" },
@@ -109,7 +111,7 @@ local PAGES = {
 		{ "heading", "Target" },
 		{ "check", "targetEnemy", "Only an enemy target counts", "Target on the Elements page then shows things only while your target is something you can attack. A vendor, a quest giver or a friendly player leaves the HUD faded. Unticked (default): any target counts." },
 		{ "heading", "Mouse move" },
-		{ "slider", "mouseSeconds", "Stay shown after the mouse stops (seconds)", 1, 60, 1, "%.0f", nil, nil, "How long an element stays shown after you stop moving the cursor, turning the camera or moving a controller stick.", 420 },
+		{ "slider", "mouseSeconds", "Stay shown after the mouse stops (seconds)", 1, 60, 1, "%.0f", nil, nil, "How long an element stays shown after you stop moving the cursor, turning the camera or moving a controller stick. With a controller, also how long the whole HUD stays shown after you let go of a button, with Stay shown after I let go ticked (under Controller).", 420 },
 		{ "heading", "New info" },
 		{ "slider", "questSeconds", "Stay shown after quest progress or a new zone (seconds)", 3, 180, 1, "%.0f", nil, nil, "How long the tracker, the minimap, RestedXP and Spy's window (after its alarm) stay shown after something new. The chat has its own on the Chat page.", 420 },
 		{ "heading", "Player frame" },

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.5-beta5
+
+A test build. Your settings carry over. Everything in 1.7.5-beta4, plus:
+
+### Added
+
+- **Stay shown after I let go** on a controller: a new box under the controller boxes on the Show when page. After you let go of a ticked shoulder button or trigger, the whole HUD stays shown for the seconds set under Mouse move (Stay shown after the mouse stops), then fades. Picking up the mouse doesn't cut it short. Off by default.
+
 ## 1.7.5-beta4
 
 A test build. Your settings carry over. Everything in 1.7.5-beta3, plus:

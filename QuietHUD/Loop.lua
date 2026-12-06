@@ -129,19 +129,40 @@ end
 -- Cost: one state read per tenth of a second (also while a fade runs every frame), only while a controller is what you play
 -- with (ns.padActive) and one of the six boxes is ticked, plus one name lookup per button held; nothing for anyone else.
 -- It answers per pair, the boxes already counted: the shoulder buttons' way is held, the triggers' way is held.
+-- Stay shown after I let go (peekPadStay, Dec 5: the same controller player, "have these bumper buttons showing all hud linked
+-- to the x seconds delay mouse move function (With a toggle)"; the owner's yes): a let-go of any of the six keeps the answer
+-- held for the Mouse move part's seconds (mouseSeconds, as Triggers.lua reads it), counted from the let-go, so a change of
+-- the slider counts at once. Reaching for the mouse (the game leaves controller mode) does not end it, and a hold cut that way
+-- counts as a let-go: the player is reaching for what the HUD shows. Unticking the box ends it for good (ticking it again
+-- brings back no old wait). A tap shorter than a read (a tenth of a second) can go unseen; the tooltip says hold it a moment.
+-- Cost: one comparison per update while one of the six is ticked; no read of its own.
 -- (on woc, not a local: update() is at Lua 5.1's limit of 60 outside names)
 do
-	local padAt, hud, trig = -1, false, false
+	local padAt, hud, trig, letGoAt = -1, false, false, nil
 	woc.padTicked = function()
 		return DB.peekPad or DB.peekPadTriggers or DB.peekPadLB or DB.peekPadRB or DB.peekPadLT or DB.peekPadRT or false
 	end
+	local function staying(now)
+		if not (letGoAt and DB.peekPadStay) or now < letGoAt or now >= letGoAt + math.max(1, DB.mouseSeconds or 3) then
+			letGoAt = nil
+			return false
+		end
+		return true
+	end
 	woc.padHeld = function(now)
-		if not (ns.padActive and woc.padTicked()
-			and C_GamePad and C_GamePad.GetDeviceMappedState) then
-			hud, trig = false, false
+		if not woc.padTicked() then
+			hud, trig, letGoAt = false, false, nil
 			return false, false
 		end
-		if now - padAt < 0.1 and now >= padAt then return hud, trig end
+		if not (ns.padActive and C_GamePad and C_GamePad.GetDeviceMappedState) then
+			if hud or trig then -- (a hold cut by the switch to the mouse: a let-go)
+				letGoAt = DB.peekPadStay and now or nil
+				if woc.peekLetGo then woc.peekLetGo() end
+			end
+			hud, trig = false, false
+			return staying(now), false
+		end
+		if now - padAt < 0.1 and now >= padAt then return hud or staying(now), trig end
 		padAt = now
 		local lb, rb, lt, rt = false, false, false, false
 		local ok, state = pcall(C_GamePad.GetDeviceMappedState)
@@ -159,11 +180,12 @@ do
 		local wasHud, wasTrig = hud, trig
 		hud = ((DB.peekPadLB and lb) or (DB.peekPadRB and rb) or (DB.peekPad and lb and rb)) and true or false
 		trig = ((DB.peekPadLT and lt) or (DB.peekPadRT and rt) or (DB.peekPadTriggers and lt and rt)) and true or false
-		-- (a let-go, for Stay shown while the mouse moves after I let go)
-		if woc.peekLetGo and ((wasHud and not hud) or (wasTrig and not trig)) then
-			woc.peekLetGo()
+		-- (a let-go, for Stay shown after I let go and for Stay shown while the mouse moves after I let go)
+		if (wasHud and not hud) or (wasTrig and not trig) then
+			letGoAt = DB.peekPadStay and now or nil
+			if woc.peekLetGo then woc.peekLetGo() end
 		end
-		return hud, trig
+		return hud or staying(now), trig
 	end
 end
 
