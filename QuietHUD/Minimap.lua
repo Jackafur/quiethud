@@ -136,7 +136,7 @@ do
 		local want = mapParts[part] * factor
 		if not mapHooked[part] and part.SetAlpha then
 			mapHooked[part] = true
-			pcall(hooksecurefunc, part, "SetAlpha", keepMapPart)
+			woc.hookAlpha(part, keepMapPart)
 			if part.SetParent then pcall(hooksecurefunc, part, "SetParent", leftMapPart) end
 		end
 		-- Written on change: a part already at its opacity (every part on every half-second pass while the map holds a faded
@@ -563,7 +563,8 @@ do
 		local used = 0
 		for i = 1, n do
 			local unit = (raid and "raid" or "party") .. i
-			if testing or not UnitIsUnit(unit, "player") then
+			-- (when the game will not say whether a raid unit is you, yours is drawn too, under your own arrow)
+			if testing or not ns.isUnit(unit, "player") then
 				local fake = testing and TEST_PARTY[i]
 				local ok, uy, ux, _, uInst
 				if fake then ok, uy, ux, uInst = true, py - fake[2], px - fake[1], pInst
@@ -576,7 +577,12 @@ do
 					if dist <= 0.81 then
 						used = used + 1
 						local d = getDot(used)
-						local class = fake and fake[3] or select(2, UnitClass(unit))
+						local class = fake and fake[3]
+						if not class then
+							-- (a class the game hides cannot be a key: a white dot)
+							local okC, _, c = pcall(UnitClass, unit)
+							if okC and type(c) == "string" and not (issecretvalue and issecretvalue(c)) then class = c end
+						end
 						local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
 						if c then d.tex:SetVertexColor(c.r, c.g, c.b) else d.tex:SetVertexColor(1, 1, 1) end
 						d:ClearAllPoints()

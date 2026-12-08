@@ -9,26 +9,29 @@ local barBit = ns.barBit
 local T = ns.T
 local resetBagPosition = ns.resetBagPosition
 
--- The settings window's layout. width is the least it is (it grows when the tabs need more room); the grid is the trigger grid
--- (the Fade column, the first trigger column and the distance between columns); the columns are the two columns of sliders on
--- the Opacity page (where the right one starts, and the width of a name and of a slider).
-local WIN = { width = 720, gridFade = 156, gridFirst = 206, gridPitch = 56, gridPairPitch = 56, gridGap = 10, col2 = 330, labelW = 128,
-	sliderW = 108 }
+-- The settings window's layout. width is the least it is (it grows when the tabs need more room); height is what it is on every
+-- page (the owner, Dec 8: "about 550", so it fits his 1440p screen at UI scale 1.0 without shrinking; it only grows when a page
+-- that does not scroll needs more, see sizeConfig); the grid is the trigger grid (the Fade column, the first trigger column and
+-- the distance between columns); the columns are the two columns of sliders on the Opacity page (where the right one starts,
+-- and the width of a name and of a slider); cogSliderW is the bar of a slider behind a cog (wide enough that one second of
+-- the longest range, 180, is more than a pixel).
+local WIN = { width = 720, height = 560, gridFade = 156, gridFirst = 206, gridPitch = 56, gridPairPitch = 56, gridGap = 10,
+	col2 = 330, labelW = 128, sliderW = 108, cogSliderW = 300 }
 
 -- Hover help: what each trigger column means (by its bit, and the Fade column), and what each element is (by its name, the
 -- same on the Elements grid and the Opacity page).
 local HELP = {
 	cols = {
-		fade = "Ticked: it fades when nothing shows it. Unticked: it never fades and stays at its opacity from the Opacity page (fully solid on Global).",
-		[7] = "Shown in a fight, and for a few seconds after (how long is set on the Show when page). Ticking it unticks Hide in combat.",
+		fade = "Ticked: it fades when nothing shows it. Unticked: it never fades and stays at its opacity from the Opacity page (fully solid on Global). The cog: how long the fade out takes.",
+		[7] = "Shown in a fight, and for a few seconds after (how long: the cog on this heading). Ticking it unticks Hide in combat.",
 		[5] = "Gone completely in a fight, whatever else is ticked and whatever the Faded opacity is. Leaving Show in combat empty is not the same: then moving or mouse over can still show it mid-fight. Ticking it unticks Show in combat.",
-		[8] = "Shown while your weapon or your wand is drawn, so the sheath key works as a switch for it.",
-		[9] = "Shown while you have a target.",
-		[10] = "Shown while you move the mouse or turn the camera with it, and for a few seconds after (how long is set on the Show when page).",
+		[8] = "Shown while your weapon or your wand is drawn, so the sheath key works as a switch for it. The cog: keep your weapon drawn after spells, chests and crafting.",
+		[9] = "Shown while you have a target. The cog: only an enemy target counts.",
+		[10] = "Shown while you move the mouse or turn the camera with it, and for a few seconds after (how long: the cog on this heading).",
 		[2] = "Shown while you move, and for a moment after you stop.",
-		[3] = "Shown for a while when there is something new: quest progress for the tracker and RestedXP, a chat message for the chat, a new zone for the minimap. How long is set on the Show when page (the Chat page for the chat).",
+		[3] = "Shown for a while when there is something new: quest progress for the tracker and RestedXP, a chat message for the chat, a new zone for the minimap. How long: the cog on this heading (the Chat page for the chat).",
 		[4] = "Shown while your mouse is over it. For mouse over only, leave just this box ticked.",
-		[6] = "Shown while you are inside a dungeon or a raid.",
+		[6] = "Shown while you are inside a dungeon, a raid or a battleground.",
 	},
 	rows = {
 		["Controller bar"] = "The controller's action bar, in place of Action Bar 1. The Controller rows are only listed while a controller is enabled in the game's options (reload after switching it on). Each started as a copy of the Action bars row.",
@@ -41,8 +44,9 @@ local HELP = {
 		["Menu bar"] = "The row of small menu buttons (character, spellbook, talents and so on). With Dominos loaded, Dominos hides it and its own menu is on the Dominos row: this row then only has the beta Issue Reporter button.",
 		["Cast bar"] = "Your cast bar. It shows by itself while you cast, so it only has an opacity.",
 		["Breath bar"] = "The breath, fatigue and feign death timer. It shows by itself while it runs, so it only has an opacity.",
-		["Player frame"] = "Your own frame: portrait, health and power.",
+		["Player frame"] = "Your own frame: portrait, health and power. The cog by its name: show it while your health or power is changing.",
 		["Target and focus"] = "The target frame and the focus frame.",
+		["Battleground"] = "In a battleground: the score at the top of the screen (flags, bases, the timer) and the enemy flag carrier frames under the minimap. The score frame also holds world event and zone widgets: with Fade ticked those fade as well.",
 		["Pet frame"] = "Your pet's frame, and its cast bar if BetterBlizzFrames adds one.",
 		["Party and raid"] = "The party frames and the raid frames.",
 		["Party panel"] = "The side panel that pops out of the arrow tab on the left of the screen (Party 1/1, markers, Leave Party). The Extras page can hide it completely.",
@@ -63,9 +67,27 @@ local HELP = {
 	},
 }
 
--- The settings window's pages, in tab order (Elements first; Show when holds what goes with the Elements columns, under
--- headings named like them). An item with addon is only shown while that addon is loaded (RestedXP's section on Opacity).
--- The Show the whole HUD boxes on the Show when page: hold (left) or tap (right), one way at a time.
+-- The settings that go with one column of the Elements grid, or with one row, each behind a small cog: on the column's heading
+-- (by the column's bit, fade for the Fade column) or by the row's name (rows). Written like the pages' items. Until Dec 8 they
+-- stood on the Show when page under headings named like the columns; the owner, that day: the window was almost the height of
+-- his 1440p screen, the Elements page daunting, and "Only an enemy target counts" hard to find ("do what makes the most
+-- sense"). Now each sits where its column is.
+local COGS = {
+	fade = { "slider", "fadeOutSeconds", "Fade out animation (seconds)", 0.1, 5, 0.05, "%.2f", nil, nil, "How long an element takes to fade out, whatever showed it. The chat has its own on the Chat page." },
+	[7] = { "slider", "linger", "Stay shown after combat (seconds)", 0, 180, 1, "%.0f", nil, nil, "How long an element stays shown after a fight ends." },
+	[8] = { "check", "keepDrawn", "Keep my weapon drawn after spells, chests and crafting", "When the game puts your weapon away by itself (a buff, a chest, a lock, crafting, looting), QuietHUD draws it again as soon as the cast is over, so the HUD stays shown. You will see your character draw the weapon again. Pressing the sheath key still puts it away, and then Weapon drawn stops showing the HUD. Not while mounted, swimming, dead, on a flight path or in a fight." },
+	[9] = { "check", "targetEnemy", "Only an enemy target counts", "The Target column then shows things only while your target is something you can attack. A vendor, a quest giver or a friendly player leaves the HUD faded. Unticked (default): any target counts." },
+	[10] = { "slider", "mouseSeconds", "Stay shown after the mouse stops (seconds)", 1, 60, 1, "%.0f", nil, nil, "How long an element stays shown after you stop moving the cursor, turning the camera or moving a controller stick. With a controller, also how long the whole HUD stays shown after you let go of a button, with Stay shown after I let go ticked (Show all page, under Controller)." },
+	[3] = { "slider", "questSeconds", "Stay shown after quest progress or a new zone (seconds)", 3, 180, 1, "%.0f", nil, nil, "How long the tracker, the minimap, RestedXP and Spy's window (after its alarm) stay shown after something new. The chat has its own on the Chat page." },
+	rows = {
+		["Player frame"] = { "check", "notFullShows", "Show the player frame while health or power is changing", "Shows the player frame only, while your health or your power bar goes up or down and for a few seconds after (3, or 8 for mana, which waits a moment before it comes back). In practice: until you are topped off. The game does not let addons read your health or power, so QuietHUD goes by them changing. Hide in combat on the Player frame row still wins in a fight." },
+	},
+}
+
+-- The settings window's pages, in tab order (Elements first; Show all holds the ways to show the whole HUD at once). An item
+-- with addon is only shown while that addon is loaded (RestedXP's section on Opacity). scroll: the page scrolls (the owner,
+-- Dec 8: Opacity, the only page taller than the window, keeps every element's slider and scrolls).
+-- The Show the whole HUD boxes on the Show all page: hold (left) or tap (right), one way at a time.
 local PEEK = {
 	holdKeys = { "peekAlt", "peekCtrl", "peekShift" },
 	tapKeys = { "peekTapAlt", "peekTapCtrl", "peekTapShift" },
@@ -75,11 +97,10 @@ local PEEK = {
 local PAGES = {
 	{ title = "Elements", items = {
 		{ "grid", "elements" },
-		{ "note", "Fade: it fades when nothing shows it. Any other ticked box shows it while that is true. Hover a heading or a name for more. The cast and breath bars are on the Opacity page." },
+		{ "note", "Fade: it fades when nothing shows it. Any other ticked box shows it while that is true. A cog holds more for its column or row. Hover a heading or a name for more. The cast and breath bars are on the Opacity page." },
 	} },
-	{ title = "Show when", items = {
-		{ "note", "What shows each element is ticked on the Elements page. These go with its columns of the same name." },
-		-- (first on the page: the setting people look for most; the owner's yes, Nov 10)
+	-- (Show when until Dec 8: the owner, "Show when becomes Show all with only the keys and the controller")
+	{ title = "Show all", items = {
 		{ "heading", "Show the whole HUD on demand" },
 		-- Hold on the left, Tap on the right: one way at a time, so ticking a box on one side unticks the other side's three.
 		{ "check", "peekAlt", "While I hold Alt", PEEK.holdHelp, untick = PEEK.tapKeys,
@@ -103,23 +124,9 @@ local PAGES = {
 		{ "check", "peekPadLT", "LT", "The whole HUD shows while you hold LT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
 		{ "check", "peekPadRT", "RT", "The whole HUD shows while you hold RT, and fades when you let go. It works whatever the button is bound to.", when = function() return ns.padSetUp() end },
 		-- (Dec 5, the same controller player: the let-go waits as long as a mouse move does; the owner's yes)
-		{ "check", "peekPadStay", "Stay shown after I let go, for the Mouse move time", "For the six boxes above. After you let go, the whole HUD stays shown for the seconds set under Mouse move (Stay shown after the mouse stops), then fades. Picking up the mouse does not cut it short. Hold the button a moment: a very quick tap can be missed. Unticked, it fades as soon as you let go.", when = function() return ns.padSetUp() end, gap = 8 },
-		{ "heading", "Show in combat" },
-		{ "slider", "linger", "Stay shown after combat (seconds)", 0, 180, 1, "%.0f", nil, nil, "How long an element stays shown after a fight ends.", 420 },
-		{ "heading", "Weapon drawn" },
-		{ "check", "keepDrawn", "Keep my weapon drawn after spells, chests and crafting", "When the game puts your weapon away by itself (a buff, a chest, a lock, crafting, looting), QuietHUD draws it again as soon as the cast is over, so the HUD stays shown. You will see your character draw the weapon again. Pressing the sheath key still puts it away, and then Weapon drawn stops showing the HUD. Not while mounted, swimming, dead, on a flight path or in a fight." },
-		{ "heading", "Target" },
-		{ "check", "targetEnemy", "Only an enemy target counts", "Target on the Elements page then shows things only while your target is something you can attack. A vendor, a quest giver or a friendly player leaves the HUD faded. Unticked (default): any target counts." },
-		{ "heading", "Mouse move" },
-		{ "slider", "mouseSeconds", "Stay shown after the mouse stops (seconds)", 1, 60, 1, "%.0f", nil, nil, "How long an element stays shown after you stop moving the cursor, turning the camera or moving a controller stick. With a controller, also how long the whole HUD stays shown after you let go of a button, with Stay shown after I let go ticked (under Controller).", 420 },
-		{ "heading", "New info" },
-		{ "slider", "questSeconds", "Stay shown after quest progress or a new zone (seconds)", 3, 180, 1, "%.0f", nil, nil, "How long the tracker, the minimap, RestedXP and Spy's window (after its alarm) stay shown after something new. The chat has its own on the Chat page.", 420 },
-		{ "heading", "Player frame" },
-		{ "check", "notFullShows", "Show the player frame while health or power is changing", "Shows the player frame only, while your health or your power bar goes up or down and for a few seconds after (3, or 8 for mana, which waits a moment before it comes back). In practice: until you are topped off. The game does not let addons read your health or power, so QuietHUD goes by them changing. Hide in combat on the Player frame row still wins in a fight." },
-		{ "heading", "Fading out" },
-		{ "slider", "fadeOutSeconds", "Fade out animation (seconds)", 0.1, 5, 0.05, "%.2f", nil, nil, "How long an element takes to fade out, whatever showed it. The chat has its own on the Chat page.", 420 },
+		{ "check", "peekPadStay", "Stay shown after I let go, for the Mouse move time", "For the six boxes above. After you let go, the whole HUD stays shown for the seconds set by the cog on the Mouse move heading (Elements page), then fades. Picking up the mouse does not cut it short. Hold the button a moment: a very quick tap can be missed. Unticked, it fades as soon as you let go.", when = function() return ns.padSetUp() end, gap = 8 },
 	} },
-	{ title = "Opacity", items = {
+	{ title = "Opacity", scroll = true, items = {
 		{ "heading", "Global" },
 		{ "slider", "base", "Shown", 0.1, 1, 0.05, "%.2f", nil, true, "How solid an element is while it is shown. Every element set to Global uses this, except one with Fade unticked on the Elements page: on Global that one is fully solid." },
 		-- (the one Faded: every element fades to it)
@@ -165,8 +172,9 @@ local PAGES = {
 		{ "check", "pixelShift", "Move the minimap, tracker, chat and addon frames a little every few minutes", "The waypoint arrow is RestedXP's arrow or Naowh's navigator, when you use them. With a controller, the dot in the middle of the screen moves too. Distance and minutes below are for everything that moves." },
 		{ "check", "shiftBars", "Also the action bars, bags and menu bar" },
 		{ "check", "shiftUnits", "Also the player, target and party frames" },
-		{ "slider", "shiftPixels", "Distance (pixels)", 1, 15, 1, "%.0f" },
-		{ "slider", "shiftMinutes", "Minutes between moves", 1, 10, 1, "%.0f" },
+		-- (one short row each, the name beside the bar, as on the Opacity page: the page fits the window, Dec 8)
+		{ "slider", "shiftPixels", "Distance (pixels)", 1, 15, 1, "%.0f", nil, true },
+		{ "slider", "shiftMinutes", "Minutes between moves", 1, 10, 1, "%.0f", nil, true },
 		{ "heading", "Always hidden" },
 		{ "check", "hideReporter", "Hide the beta Issue Reporter button" },
 		{ "check", "hideMmButtons", "Hide other addons' minimap buttons" },
@@ -176,8 +184,9 @@ local PAGES = {
 		{ "button", "Reset position", "bagPosition", "Puts your open bags back where the game places them." },
 		{ "note", "Drag any open bag by its title bar; they move together. With BlizzMove, BlizzMove moves them." },
 		{ "heading", "Quest-mob key (experimental)" },
-		{ "check", "questTarget", "Enable quest-mob targeting key" },
-		{ "note","Works like Tab, but only through the mobs your highlighted quest needs: each press goes to the next one. Needs enemy nameplates on (a kill objective can still be reached by name without). After ticking this, bind the key: Esc, Options, Keybindings, QuietHUD, \"Target highlighted quest mob\"." },
+		-- (what it does is its hover text, Dec 8: the page fits the window; the key's place stays on the page)
+		{ "check", "questTarget", "Enable quest-mob targeting key", "Works like Tab, but only through the mobs your highlighted quest needs: each press goes to the next one. Needs enemy nameplates on (a kill objective can still be reached by name without)." },
+		{ "note", "After ticking this, bind the key: Esc, Options, Keybindings, QuietHUD, \"Target highlighted quest mob\"." },
 	} },
 	{ title = "About", items = {
 		{ "about" },
@@ -533,7 +542,7 @@ do
 		-- Laid out like the Elements grid (the owner, Nov 10: "the text is too close together"): Fade where Elements has it,
 		-- the rest at the same pitch, two-line headings centred over their boxes, a hover text on each. In three groups with
 		-- a small gap between them, like the Elements grid's (the owner's yes, Nov 10): when the bar is shown, what is printed
-		-- on it, clicks. "Show with ..." only shows while the Show when page has a way to show the whole HUD (a box ticked or a
+		-- on it, clicks. "Show with ..." only shows while the Show all page has a way to show the whole HUD (a box ticked or a
 		-- key bound) and is named after it ("Show with Alt", "Show with F5"); the columns after it close up while it is gone.
 		-- (Before the grouping: wow-addon-rollback\2026-11-10_z4_quiethud-audit-fixed-before-layout\QuietHUD\Config.lua.)
 		local pitch = 64
@@ -546,7 +555,7 @@ do
 			{ "Low\nmana", "barMana", pair = "barLow", help = "Shown while your mana is below 35%. One of Low health and Low mana per bar." },
 			{ "Show with", "barPeek", peek = true, help = function()
 				return "Ticked (default): this bar is shown when you show the whole HUD. Unticked: that leaves it as it is."
-					.. (peekWaysText and ("\nYours: " .. peekWaysText .. " (Show when page, Keybindings).") or "")
+					.. (peekWaysText and ("\nYours: " .. peekWaysText .. " (Show all page, Keybindings).") or "")
 			end },
 			{ "Hide\nhotkeys", "barHotkeys", gap = true, pet = true, help = "Hides the key printed in the corner of each button." },
 			{ "Hide\nnames", "barNames", pet = true, help = "Hides the macro names printed on the buttons." },
@@ -632,7 +641,7 @@ do
 					end
 				end
 			end
-			-- "Show with ...": what the Show when page has set to show the whole HUD, in plain words (his "whats with the +1
+			-- "Show with ...": what the Show all page has set to show the whole HUD, in plain words (his "whats with the +1
 			-- thing", Nov 10): one way by name, two as "A or B", more as "your keys"; a bound key reads "key" in the heading (its
 			-- name can be long) and by name in the hover text.
 			local mods, keys = {}, {}
@@ -721,36 +730,34 @@ do
 	-- windows come up with the guide window (one setting, trigRxp), so their row has only its Fade box.
 	-- (Guidelime's and Polestar's windows and arrows are in the same rows, so they show while any of them is loaded, under its
 	-- name; ns.guideAddon)
-	GRIDS.elements.extra = { when = function() return ns.guideAddon() ~= nil end,
+	GRIDS.elements.extra = { key = "guides", when = function() return ns.guideAddon() ~= nil end,
 		heading = function() return ns.guideName() end, rows = {
 		{ "Guide window", "rxpGuide", "trigRxp", { 7, 8, 9, 10, 2, 3, 4, 5, 6 } },
 		{ "Targets, items", "rxpTargets", "trigRxp", {} },
 		{ "Arrow", "rxpArrow", "trigNav", { 7, 8, 9, 10, 2, 4, 5, 6 } },
 	} }
 
-	-- The rows of the Elements grid, in the groups of SPLIT.groups, each group under its heading ({ heading = name }). The cast bar
-	-- and the breath bar have no row: they only appear when they are needed (see update in Loop.lua), so Fade and the triggers mean
-	-- nothing for them. They keep their opacity setting on the Opacity page.
+	-- The rows of the Elements grid, in the groups of SPLIT.groups ({ key, heading, when, rows }; key is what DB.openGroup
+	-- remembers). The cast bar and the breath bar have no row: they only appear when they are needed (see update in Loop.lua), so
+	-- Fade and the triggers mean nothing for them. They keep their opacity setting on the Opacity page.
 	do
-		local byLabel, used, rows = {}, {}, {}
+		local byLabel, used, groups = {}, {}, {}
 		for _, r in ipairs(GRIDS.elements.rows) do byLabel[r[1]] = r end
 		for _, s in ipairs(SPLIT) do
 			if not s.noGrid then byLabel[s.label] = { s.label, s.fadeKey, s.trigKey, s.cols, addon = s.addon, when = s.when } end
 		end
 		for _, group in ipairs(SPLIT.groups) do
-			local first = true
+			local g = { key = group[1], heading = group[1], when = group.when, rows = {} }
 			for _, label in ipairs(group[2]) do
-				if byLabel[label] then
-					if first then rows[#rows + 1], first = { heading = group[1], when = group.when }, false end
-					rows[#rows + 1], used[label] = byLabel[label], true
-				end
+				if byLabel[label] then g.rows[#g.rows + 1], used[label] = byLabel[label], true end
 			end
+			if #g.rows > 0 then groups[#groups + 1] = g end
 		end
-		-- (a row that is in no group still gets a place, at the end)
+		-- (a row that is in no group still gets a place, in the last group)
 		for label, row in pairs(byLabel) do
-			if not used[label] then rows[#rows + 1] = row end
+			if not used[label] then table.insert(groups[#groups].rows, row) end
 		end
-		GRIDS.elements.rows = rows
+		GRIDS.elements.rows, GRIDS.elements.groups = nil, groups
 	end
 
 	-- The heading of a group of rows (the Elements grid) or of sliders (the Opacity page): gold, with the names under it in white.
@@ -768,7 +775,8 @@ do
 			self:SetChecked(DB[key] and true or false)
 			settingChanged()
 			-- RestedXP's Fade boxes say which of its windows are in the rxp and nav lists, so the lists are built again (the
-			-- other rows' Fade is read on every update).
+			-- other rows' Fade is read on every update; the Battleground row's box also picks its frames, and settingChanged
+			-- above has built the lists again for it: woc.waitState, Core.lua).
 			if key == "rxpGuide" or key == "rxpTargets" or key == "rxpArrow" then rebuildLists() end
 			syncControls() -- (the rows that follow this one show the change too)
 		end)
@@ -776,10 +784,86 @@ do
 		controls[#controls]()
 	end
 
-	-- Returns the height it took. Rows under a group heading are indented, and every second row has a faint band behind it, so a
-	-- row is easy to follow across the columns. The count runs through the whole grid, so the bands stay even across the
-	-- headings. Hovering a column heading or a name shows what it means.
-	local function makeTriggerGrid(parent, y, grid)
+	-- A dark box with a thin grey edge (the Faded per element picker, the boxes behind the cogs).
+	local function darkBox(box)
+		local edge = box:CreateTexture(nil, "BACKGROUND")
+		edge:SetPoint("TOPLEFT", -1, 1)
+		edge:SetPoint("BOTTOMRIGHT", 1, -1)
+		edge:SetColorTexture(0.45, 0.45, 0.45, 1)
+		local bg = box:CreateTexture(nil, "BORDER")
+		bg:SetAllPoints()
+		bg:SetColorTexture(0.05, 0.05, 0.05, 1)
+	end
+
+	-- A small cog beside a column heading of the Elements grid or a row's name: a click opens a box under it with that column's
+	-- or row's setting (COGS). One box at a time. A click anywhere else closes it (the boxes sit on a button the size of the
+	-- screen, as the Faded per element picker does), so do a second click on the cog and closing the window. The cog is the
+	-- game's own picture (its character window's gear button). x, y: where its top left goes on parent; size: 12 by a small
+	-- heading, 14 by a name. Built with the window; it costs nothing until it is clicked.
+	local cogLayer, cogBoxes = nil, {}
+	local function makeCog(parent, x, y, item, title, size)
+		if not cogLayer then
+			cogLayer = CreateFrame("Button", nil, config)
+			cogLayer:SetFrameStrata("FULLSCREEN_DIALOG")
+			cogLayer:SetAllPoints(UIParent)
+			-- (any button: a right click, or a right drag to turn the camera, closes it too; audit Dec 8)
+			cogLayer:RegisterForClicks("AnyUp")
+			cogLayer:SetScript("OnClick", function(self) self:Hide() end)
+			-- (closed with the window, so it is not open again when the window is next opened)
+			cogLayer:SetScript("OnHide", function(self) if self:IsShown() then self:Hide() end end)
+			cogLayer:Hide()
+		end
+		local cog = CreateFrame("Button", nil, parent)
+		cog:SetSize(size, size)
+		cog:SetPoint("TOPLEFT", x, y)
+		-- (above the hover area of the heading or name beside it, so the mouse finds the cog)
+		cog:SetFrameLevel((parent:GetFrameLevel() or 0) + 3)
+		local art = cog:CreateTexture(nil, "ARTWORK")
+		art:SetAllPoints()
+		art:SetTexture("Interface\\WorldMap\\GEAR_64GREY")
+		local glow = cog:CreateTexture(nil, "HIGHLIGHT")
+		glow:SetAllPoints()
+		glow:SetTexture("Interface\\WorldMap\\GEAR_64GREY")
+		glow:SetBlendMode("ADD")
+		local box = CreateFrame("Frame", nil, cogLayer)
+		box:EnableMouse(true) -- (a click in the box stays in it)
+		box:SetClampedToScreen(true)
+		darkBox(box)
+		local w, h
+		if item[1] == "check" then
+			local _, text = makeCheck(box, -8, item[3], item[2], item[4])
+			w, h = 12 + 32 + 4 + math.ceil(text:GetStringWidth() or 300) + 14, 48
+		else
+			makeSlider(box, -10, item[3], item[2], item[4], item[5], item[6], item[7], item[8], nil, nil, item[10], WIN.cogSliderW)
+			w, h = 16 + WIN.cogSliderW + 12 + 44 + 8, 62
+		end
+		box:SetSize(w, h)
+		-- (under the cog, opening to the right; to the left when it would reach past the window)
+		if x + w > WIN.width - 12 then
+			box:SetPoint("TOPRIGHT", cog, "BOTTOMRIGHT", 8, -4)
+		else
+			box:SetPoint("TOPLEFT", cog, "BOTTOMLEFT", -8, -4)
+		end
+		box:Hide()
+		cogBoxes[#cogBoxes + 1] = box
+		cog:SetScript("OnClick", function()
+			for _, other in ipairs(cogBoxes) do other:SetShown(other == box) end
+			syncControls()
+			cogLayer:Show()
+		end)
+		addHelp(parent, cog, title, "Click to set: " .. item[3])
+		return cog, box
+	end
+
+	-- The trigger grid (the Elements page). Returns the height it takes now and the most it can take. Its rows are in groups
+	-- that fold, one open at a time (the owner, Dec 8: "Elements groups fold, one open at a time (the last one opened stays
+	-- open)"; a grid that scrolled would lose its column headings): a click on a folded group's name opens it and folds the one
+	-- that was open, and the open one is remembered (DB.openGroup, in the saved file; not a setting, so Reset leaves it).
+	-- moved(height) is called when the open group changes, so what is below the grid follows. The names are indented under
+	-- their group's, and every second row of the open group has a faint band behind it, so a row is easy to follow across the
+	-- columns. Hovering a column heading or a name shows what it means; a cog beside a heading or a name holds more (COGS).
+	local GROUP_HEAD, GROUP_GAP, ROW_X = 20, 2, 28 -- (a group's name row, the room above the next one, where the names start)
+	local function makeTriggerGrid(parent, y, grid, moved)
 		local fadeX, firstX, pitch = WIN.gridFade, WIN.gridFirst, WIN.gridPitch
 		-- Where each column starts. Fade and the Combat pair sit together; the rest start a small gap after the pair (gapAfter).
 		-- (gridPairPitch is the normal pitch: in a narrower pair "Show in" no longer fits its heading, and the grid gets an empty
@@ -793,66 +877,104 @@ do
 		local function colX(position) return X[position] end
 		-- (the stripes reach the end of the last heading, which is wider than its box: ending at the box, they looked cut off)
 		local bandRight = colX(#TRIGGER_COLS) + 16 + pitch / 2 + 2
-		local function header(x, text, help, red, title, width)
+		-- (each line of a heading is measured, so its cog sits just past the widest line)
+		local measure = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		measure:Hide()
+		-- cogLeft: the cog goes before the heading (Fade's: after it, it would sit on the line that bars off the Combat pair)
+		local function header(x, text, help, red, cog, cogLeft)
 			local h = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 			h:SetPoint("TOP", parent, "TOPLEFT", x + 16, y)
-			h:SetWidth(width or WIN.gridPitch)
+			h:SetWidth(WIN.gridPitch)
 			h:SetJustifyH("CENTER")
 			h:SetText(text)
 			if red then h:SetTextColor(1, 0.3, 0.3) end
-			addHelp(parent, h, title or (text:gsub("\n", " ")), help)
+			local title = text:gsub("\n", " ")
+			addHelp(parent, h, title, help)
+			if cog then
+				-- (beside the heading's first line, just past its widest line: the headings are centred, a column apart)
+				local wide = 0
+				for line in text:gmatch("[^\n]+") do
+					measure:SetText(line)
+					wide = math.max(wide, measure:GetStringWidth() or 0)
+				end
+				local half = math.ceil(wide / 2) + 2
+				makeCog(parent, cogLeft and (x + 16 - half - 12) or (x + 16 + half), y, cog, title, 12)
+			end
 		end
-		if grid.fade then header(fadeX, "Fade", HELP.cols.fade) end
+		if grid.fade then header(fadeX, "Fade", HELP.cols.fade, nil, COGS.fade, true) end
 		-- (every heading is gridPitch wide, the pair's too, so "Show in" and "Hide in" fit on a line; spans remembers where each
 		-- pair starts and ends, for its bars)
 		local spans = {}
 		for position, col in ipairs(TRIGGER_COLS) do
-			header(colX(position), col[1], HELP.cols[col[2]], col.red)
+			header(colX(position), col[1], HELP.cols[col[2]], col.red, COGS[col[2]])
 			if col.pair then
 				local span = spans[col.pair] or { first = position }
 				span.last, spans[col.pair] = position, span
 			end
 		end
-		-- An addon's own rows (grid.extra) go at the end under its name, only while it is loaded. (A client that cannot say
-		-- gets them, as the pages' addon items do.)
-		-- A row of its own for an addon (row.addon, Dominos in the Bars group) is left out the same way.
+		-- An addon's own rows (grid.extra) are a group at the end under its name, only while it is loaded. (A client that
+		-- cannot say gets them, as the pages' addon items do.) A row of its own for an addon (row.addon, Dominos in the Bars
+		-- group) is left out the same way, and so is a group with no row left.
 		local function loaded(addon)
 			if not (addon and isLoaded) then return true end
 			local ok, yes = pcall(isLoaded, addon)
 			return not ok or yes and true or false
 		end
-		local rows = {}
-		for _, row in ipairs(grid.rows) do
-			if loaded(row.addon) and not (row.when and not row.when()) then rows[#rows + 1] = row end
+		local groups = {}
+		local function take(group, heading)
+			if not loaded(group.addon) or (group.when and not group.when()) then return end
+			local rows = {}
+			for _, row in ipairs(group.rows) do
+				if loaded(row.addon) and not (row.when and not row.when()) then rows[#rows + 1] = row end
+			end
+			if #rows > 0 then groups[#groups + 1] = { key = group.key, heading = heading, rows = rows } end
 		end
+		for _, group in ipairs(grid.groups) do take(group, group.heading) end
 		local extra = grid.extra
-		if extra and loaded(extra.addon) and not (extra.when and not extra.when()) then
-			rows[#rows + 1] = { heading = type(extra.heading) == "function" and extra.heading() or extra.heading }
-			for _, row in ipairs(extra.rows) do rows[#rows + 1] = row end
-		end
-		local labelX = (rows[1] and rows[1].heading) and 24 or 16
-		local rowY, band = y - 30, 0
-		for n, row in ipairs(rows) do
-			if row.heading then
-				if n > 1 then rowY = rowY - 4 end
-				makeGroupHeading(parent, 16, rowY, row.heading)
-				rowY = rowY - 18
-			else
-				band = band + 1
-				if band % 2 == 0 then
-					local stripe = parent:CreateTexture(nil, "BACKGROUND")
+		if extra then take(extra, type(extra.heading) == "function" and extra.heading() or extra.heading) end
+		local layout
+		local most = 0
+		for _, group in ipairs(groups) do
+			most = math.max(most, #group.rows)
+			-- The group's name: a button as wide as the grid, with the game's + (folded) or - (open), as in its quest log.
+			local button = CreateFrame("Button", nil, parent)
+			button:SetSize(bandRight - 10, GROUP_HEAD)
+			local icon = button:CreateTexture(nil, "ARTWORK")
+			icon:SetSize(14, 14)
+			icon:SetPoint("LEFT", 0, 0)
+			local name = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+			name:SetPoint("LEFT", ROW_X - 10, 0)
+			name:SetText(group.heading)
+			local glow = button:CreateTexture(nil, "HIGHLIGHT")
+			glow:SetAllPoints()
+			glow:SetColorTexture(1, 1, 1, 0.08)
+			button:SetScript("OnClick", function()
+				DB.openGroup = group.key
+				layout()
+			end)
+			group.button, group.icon = button, icon
+			-- Its rows, on a frame of their own, shown while the group is open.
+			local section = CreateFrame("Frame", nil, parent)
+			section:SetSize(bandRight, #group.rows * 24)
+			for k, row in ipairs(group.rows) do
+				local ry = -(k - 1) * 24
+				if k % 2 == 0 then
+					local stripe = section:CreateTexture(nil, "BACKGROUND")
 					stripe:SetColorTexture(1, 1, 1, 0.05)
-					stripe:SetPoint("TOPLEFT", 10, rowY)
+					stripe:SetPoint("TOPLEFT", 10, ry)
 					stripe:SetSize(bandRight - 10, CELL)
 				end
-				local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-				label:SetPoint("TOPLEFT", labelX, rowY - 6)
+				local label = section:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+				label:SetPoint("TOPLEFT", ROW_X, ry - 6)
 				label:SetText(row[1])
-				addHelp(parent, label, row[1], HELP.rows[row[1]])
-				if row[2] then makeFadeCell(parent, fadeX, rowY, row[2]) end
+				addHelp(section, label, row[1], HELP.rows[row[1]])
+				if COGS.rows[row[1]] then
+					makeCog(section, ROW_X + math.ceil(label:GetStringWidth() or 80) + 4, ry - 5, COGS.rows[row[1]], row[1], 14)
+				end
+				if row[2] then makeFadeCell(section, fadeX, ry, row[2]) end
 				local made = {}
 				for _, i in ipairs(row[4]) do
-					made[i] = makeMaskCheck(parent, colX(COL_AT[i]), rowY, row[3], i)
+					made[i] = makeMaskCheck(section, colX(COL_AT[i]), ry, row[3], i)
 				end
 				-- Show in combat and Hide in combat say opposite things about a fight: ticking one unticks the other on this row, so
 				-- a row never gets both (one that has both anyway is gone in the fight, then shown for the after-combat linger).
@@ -870,14 +992,14 @@ do
 						end)
 					end
 				end
-				rowY = rowY - 24
 			end
+			group.section = section
 		end
-		-- A pair is barred off: a thin line on each side, from the top of its heading to the last row, halfway between its
+		-- A pair is barred off: a thin line on each side, from the top of its heading to the end of the grid, halfway between its
 		-- boxes and the next ones, so its heading and its two boxes read as one setting. Both as wide as one unit rounded to
 		-- whole screen pixels (at least one; two on a 1440 tall screen), on whole pixels, with the game's PixelUtil: one plain
 		-- unit is part of a pixel at most scales, and the two bars came out one and two pixels wide. Set again every time the
-		-- page shows, because fitting the window to a short screen changes its scale.
+		-- page shows, because fitting the window to a short screen changes its scale. Their length follows the open group.
 		local bars = {}
 		local function placeBars()
 			for _, b in ipairs(bars) do
@@ -895,13 +1017,41 @@ do
 			for _, x in ipairs({ colX(span.first) - 13, colX(span.last) + CELL + 21 }) do
 				local bar = parent:CreateTexture(nil, "ARTWORK")
 				bar:SetColorTexture(1, 1, 1, 0.18)
-				bar:SetHeight(y + 2 - rowY)
 				bars[#bars + 1] = { bar = bar, x = x }
 			end
 		end
 		placeBars()
 		parent:HookScript("OnShow", placeBars)
-		return y - rowY + 6
+		-- The groups' names one under the other, the open group's rows under its name.
+		local top, height = y - 30, 0
+		layout = function()
+			local open
+			for _, group in ipairs(groups) do
+				if group.key == DB.openGroup then open = group end
+			end
+			open = open or groups[1] -- (none remembered, or its group is not on the page now, the controller's: the first)
+			local cy = top
+			for n, group in ipairs(groups) do
+				if n > 1 then cy = cy - GROUP_GAP end
+				group.button:ClearAllPoints()
+				group.button:SetPoint("TOPLEFT", 10, cy)
+				cy = cy - GROUP_HEAD
+				local isOpen = group == open
+				group.icon:SetTexture(isOpen and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+				group.button:EnableMouse(not isOpen) -- (the open one stays open: one is always open)
+				group.section:ClearAllPoints()
+				if isOpen then
+					group.section:SetPoint("TOPLEFT", 0, cy)
+					cy = cy - #group.rows * 24
+				end
+				group.section:SetShown(isOpen)
+			end
+			for _, b in ipairs(bars) do b.bar:SetHeight(y + 2 - cy) end
+			height = y - cy + 6
+			if moved then moved(height) end
+		end
+		layout()
+		return height, 30 + #groups * GROUP_HEAD + math.max(0, #groups - 1) * GROUP_GAP + most * 24 + 6
 	end
 
 	-- The About page: who made it (with the cat), and the links. The game cannot open a web page, so each link is a box to click
@@ -1056,6 +1206,7 @@ do
 				picker = CreateFrame("Button", nil, config)
 				picker:SetFrameStrata("FULLSCREEN_DIALOG")
 				picker:SetAllPoints(UIParent)
+				picker:RegisterForClicks("AnyUp") -- (a right click closes it too)
 				picker:SetScript("OnClick", function(self) self:Hide() end)
 				-- (closed with the window, so it is not there again when the window is next opened)
 				picker:SetScript("OnHide", function(self) if self:IsShown() then self:Hide() end end)
@@ -1063,13 +1214,7 @@ do
 				box:EnableMouse(true)
 				box:SetClampedToScreen(true)
 				box:SetPoint("TOPLEFT", add, "BOTTOMLEFT", 0, -2)
-				local edge = box:CreateTexture(nil, "BACKGROUND")
-				edge:SetPoint("TOPLEFT", -1, 1)
-				edge:SetPoint("BOTTOMRIGHT", 1, -1)
-				edge:SetColorTexture(0.45, 0.45, 0.45, 1)
-				local bg = box:CreateTexture(nil, "BORDER")
-				bg:SetAllPoints()
-				bg:SetColorTexture(0.05, 0.05, 0.05, 1)
+				darkBox(box)
 				local lines = {}
 				picker.fill = function()
 					-- (only what is on the page now: an addon's rows while it is loaded, the controller's with a controller)
@@ -1202,6 +1347,31 @@ do
 		config:SetScale(scale)
 	end
 
+	-- A page that scrolls (Opacity): the game's scroll frame with its scroll bar at the right, and the mouse wheel. Its items are
+	-- built on the content frame inside it, at the page's coordinates; sizeConfig gives the content its width and height. The
+	-- frame is named because the game's template names its scroll bar after it. Without the template the wheel still scrolls.
+	local SCROLL_BAR = 32 -- (the room the scroll bar takes at the right of the page)
+	local function makeScroll(page)
+		local ok, scroll = pcall(CreateFrame, "ScrollFrame", "QuietHUDConfigScroll", page, "UIPanelScrollFrameTemplate")
+		if not (ok and scroll) then scroll = CreateFrame("ScrollFrame", nil, page) end
+		scroll:SetPoint("TOPLEFT", 0, 0)
+		scroll:SetPoint("BOTTOMRIGHT", -SCROLL_BAR, 2)
+		local content = CreateFrame("Frame", nil, scroll)
+		content:SetSize(WIN.width - SCROLL_BAR, 1)
+		scroll:SetScrollChild(content)
+		local bar = type(scroll.ScrollBar) == "table" and scroll.ScrollBar or nil
+		if bar then
+			bar.scrollStep = 60 -- (one turn of the wheel or a click on an arrow: about three rows; the game's own is half a page)
+		else
+			scroll:SetScript("OnMouseWheel", function(self, delta)
+				local range = self:GetVerticalScrollRange() or 0
+				self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * 60)))
+			end)
+		end
+		scroll:EnableMouseWheel(true)
+		return scroll, content
+	end
+
 	local function buildConfig()
 		-- (the Dominos row's one-time copy of Action bars, only while Dominos is loaded: see woc.claimDominos)
 		if not (woc.off and woc.off.dominos) then woc.claimDominos() end
@@ -1211,7 +1381,7 @@ do
 		local framed = okFramed and framedWindow and framedWindow.SetTitle and type(framedWindow.Inset) == "table"
 		if okFramed and framedWindow and not framed then framedWindow:Hide() end
 		config = framed and framedWindow or CreateFrame("Frame", "QuietHUDConfig", UIParent)
-		config:SetSize(520, 790)
+		config:SetSize(WIN.width, WIN.height)
 		config:SetPoint("CENTER")
 		config:SetFrameStrata("DIALOG")
 		config:SetClampedToScreen(true)
@@ -1239,20 +1409,29 @@ do
 			close:SetPoint("TOPRIGHT", 2, 2)
 		end
 
-		-- The tallest page sets the window's height. A page sits between the tabs (pageTop from the top) and the buttons
-		-- (pageBottom from the bottom); the notes are only measured here, with the game's own font.
+		-- The window is WIN.height tall on every page. A page sits between the tabs (pageTop from the top) and the buttons
+		-- (pageBottom from the bottom); a page that scrolls (Opacity) fills that, and one that does not makes the window taller
+		-- only when it needs more (the notes are only measured here, with the game's own font).
 		local pageTop, pageBottom = framed and 62 or 68, framed and 30 or 44
 		local tabX = 12
-		-- (each page's height as built, and how much a Faded per element list on it has grown since: sizeConfig below)
-		local heights, grown, sizeConfig = {}, {}, nil
+		-- (each page's height as built and the most it can grow by itself (the Elements grid with its tallest group open), how
+		-- much a Faded per element list on it has grown since, and the scroll frame of a page that scrolls: sizeConfig below)
+		local heights, grown, scrolls, sizeConfig = {}, {}, {}, nil
 		for i, page in ipairs(PAGES) do
 			local pageFrame = CreateFrame("Frame", nil, config)
 			pageFrame:SetPoint("TOPLEFT", 0, -pageTop)
 			pageFrame:SetPoint("BOTTOMRIGHT", 0, pageBottom)
-			-- What the items are built on: the page, and after a Faded per element list its tail, a frame at the page's top left
-			-- that moves down as the list grows. The items after the list keep their page coordinates and move with it.
-			local frame = pageFrame
-			local y = -4
+			-- What the items are built on: the page (or the content of its scroll frame), and after a Faded per element list or
+			-- the Elements grid a tail, a frame at the page's top left that moves down as the list grows or the open group
+			-- changes. The items after it keep their page coordinates and move with it.
+			local base = pageFrame
+			if page.scroll then
+				local scroll, content = makeScroll(pageFrame)
+				scrolls[i] = { scroll = scroll, content = content }
+				base = content
+			end
+			local frame = base
+			local y, reserve = -4, 0
 			local items = {}
 			for _, item in ipairs(page.items) do
 				if wanted(item) then items[#items + 1] = item end
@@ -1278,7 +1457,21 @@ do
 					y = y - 252 -- (two-line headings, nine rows, the pet bar the last)
 				elseif item[1] == "grid" then
 					if prevKind == "columns" then y = y - 8 end -- (room between the last slider row and the column headings)
-					y = y - makeTriggerGrid(frame, y, GRIDS[item[2]])
+					local tail = CreateFrame("Frame", nil, base)
+					tail:SetHeight(1)
+					tail:SetPoint("TOPLEFT", 0, 0)
+					tail:SetPoint("TOPRIGHT", 0, 0)
+					local built
+					local now, most = makeTriggerGrid(frame, y, GRIDS[item[2]], function(height)
+						if not built then return end
+						tail:ClearAllPoints()
+						tail:SetPoint("TOPLEFT", 0, built - height)
+						tail:SetPoint("TOPRIGHT", 0, built - height)
+					end)
+					built = now
+					y = y - now
+					reserve = reserve + (most - now)
+					frame = tail
 				elseif item[1] == "note" then
 					if prevKind == "check" then y = y - 4 end
 					y = y - makeNote(frame, y, item[2])
@@ -1308,9 +1501,9 @@ do
 					end
 					y = lowest
 				elseif item[1] == "fadedlist" then
-					local tail = CreateFrame("Frame", nil, pageFrame)
+					local tail = CreateFrame("Frame", nil, base)
 					tail:SetHeight(1)
-					y = y - makeFadedList(pageFrame, y, function(taken)
+					y = y - makeFadedList(base, y, function(taken)
 						tail:ClearAllPoints()
 						tail:SetPoint("TOPLEFT", 0, -taken)
 						tail:SetPoint("TOPRIGHT", 0, -taken)
@@ -1330,7 +1523,7 @@ do
 				end
 			end
 			pages[i] = pageFrame
-			heights[i] = -y
+			heights[i] = -y + reserve
 			local tab
 			if framed then
 				-- The game's top tabs size themselves to their text and sit on the inset, after the portrait (as in the macro window).
@@ -1349,7 +1542,7 @@ do
 			tabs[i] = tab
 		end
 		-- The window is as wide as the tabs need (each tab is at least as wide as its art, so they can need more than WIN.width),
-		-- and as tall as the tallest page.
+		-- and WIN.height tall, or as tall as the tallest page that does not scroll if that needs more.
 		local tabsRight = tabX
 		if framed and PanelTemplates_SetNumTabs then
 			config.Tabs = tabs
@@ -1358,11 +1551,33 @@ do
 			for _, tab in ipairs(tabs) do tabsRight = tabsRight + tab:GetWidth() end
 		end
 		local width = math.max(WIN.width, math.ceil(tabsRight + 10))
-		-- (again when a Faded per element list gains or loses a row: the window grows only once that page is the tallest)
+		-- The window's height: what the pages that do not scroll need (WIN.height, or more if one ever needs it: the default
+		-- size), or taller when its corner was dragged (DB.configHeight, kept in the saved file; not a setting, so Reset leaves
+		-- it, and a right-click on the corner goes back), never past the screen. A taller window only lets the Opacity page
+		-- show more before it scrolls.
+		local baseHeight, maxHeight, grip = WIN.height, WIN.height, nil
+		local function wantedHeight()
+			local saved = DB.configHeight
+			if type(saved) ~= "number" or saved ~= saved then saved = baseHeight end
+			return math.min(maxHeight, math.max(baseHeight, math.floor(saved + 0.5)))
+		end
+		-- (again when a Faded per element list gains or loses a row: on a page that scrolls, the scroll gets longer; on one
+		-- that does not, the window grows once that page needs more than the window has; and each time the window opens, for a
+		-- screen that changed since)
 		sizeConfig = function()
 			local tallest = 0
-			for n, h in ipairs(heights) do tallest = math.max(tallest, h + (grown[n] or 0)) end
-			config:SetSize(width, pageTop + tallest + pageBottom + 6)
+			for n, h in ipairs(heights) do
+				if not scrolls[n] then tallest = math.max(tallest, h + (grown[n] or 0)) end
+			end
+			baseHeight = math.max(WIN.height, pageTop + tallest + pageBottom + 6)
+			maxHeight = math.max(baseHeight, math.floor((UIParent:GetHeight() or 0) - 16))
+			config:SetSize(width, wantedHeight())
+			if config.SetResizeBounds then config:SetResizeBounds(width, baseHeight, width, maxHeight) end
+			if grip then grip:SetShown(maxHeight > baseHeight) end
+			for n, s in pairs(scrolls) do
+				s.content:SetSize(width - SCROLL_BAR, heights[n] + (grown[n] or 0) + 6)
+				if s.scroll.UpdateScrollChildRect then s.scroll:UpdateScrollChildRect() end
+			end
 			fitConfig()
 		end
 		sizeConfig()
@@ -1383,7 +1598,7 @@ do
 		end)
 		local reset = CreateFrame("Button", nil, config, "UIPanelButtonTemplate")
 		reset:SetSize(150, buttonH)
-		reset:SetPoint("BOTTOMRIGHT", framed and -6 or -16, buttonY)
+		reset:SetPoint("BOTTOMRIGHT", framed and -24 or -34, buttonY) -- (clear of the corner to drag, below)
 		reset:SetText("Reset to defaults")
 		-- It asks first: the first click only arms it, and a second click within five seconds resets everything.
 		local armedUntil = 0
@@ -1410,8 +1625,45 @@ do
 		local enableW = 26 + 4 + math.ceil(enableText:GetStringWidth() or 100)
 		enable:SetPoint("BOTTOMLEFT", config, "BOTTOM", -math.floor(enableW / 2), buttonY - 2)
 
+		-- The corner to drag, at the bottom right (the game's own, as on its chat windows): drag it down to make the window
+		-- taller, up to the screen; a right-click puts it back to the default size. Only the height changes: the pages are laid
+		-- out for the width. Hidden when the screen has no room for more.
+		config:SetResizable(true)
+		grip = CreateFrame("Button", nil, config)
+		grip:SetSize(16, 16)
+		grip:SetPoint("BOTTOMRIGHT", framed and -4 or -6, framed and 4 or 6)
+		grip:SetFrameLevel((config:GetFrameLevel() or 0) + 10)
+		grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+		grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+		grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+		grip:RegisterForClicks("RightButtonUp")
+		local sizing = false
+		local function endSizing()
+			if not sizing then return end
+			sizing = false
+			config:StopMovingOrSizing()
+			local h = math.floor((config:GetHeight() or baseHeight) + 0.5)
+			DB.configHeight = h > baseHeight and math.min(h, maxHeight) or nil
+			sizeConfig()
+		end
+		grip:SetScript("OnMouseDown", function(_, button)
+			if button ~= "LeftButton" then return end
+			sizing = true
+			config:StartSizing("BOTTOMRIGHT")
+		end)
+		grip:SetScript("OnMouseUp", endSizing)
+		grip:SetScript("OnHide", endSizing) -- (Esc while dragging)
+		grip:SetScript("OnClick", function()
+			DB.configHeight = nil
+			sizeConfig()
+		end)
+		grip:SetScript("OnEnter", function() if SetCursor then SetCursor("UI_RESIZE_CURSOR") end end)
+		grip:SetScript("OnLeave", function() if SetCursor then SetCursor(nil) end end)
+		addHelp(config, grip, "Window size", "Drag down to make the window taller, up to your screen: the Opacity page shows "
+			.. "more before it scrolls. Right-click: back to the default size.")
+
 		config:SetScript("OnShow", function()
-			fitConfig()
+			sizeConfig()
 			syncControls()
 		end)
 		fitConfig()

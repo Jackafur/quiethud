@@ -170,8 +170,8 @@ end
 -- (the name would just give the same one again); when every quest mob has that name, the nearest one is used.
 local function chooseNextMob(list)
 	for i, mob in ipairs(list) do
-		local okSame, same = pcall(UnitIsUnit, "target", mob.unit)
-		if okSame and same then
+		-- (when the game will not say, the key cannot tell which you have and goes to the nearest)
+		if ns.isUnit("target", mob.unit) then
 			for offset = 1, #list - 1 do
 				local candidate = list[(i - 1 + offset) % #list + 1]
 				if candidate.name ~= mob.name then return candidate, "the next kind of quest mob" end

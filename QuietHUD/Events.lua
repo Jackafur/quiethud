@@ -85,6 +85,13 @@ do
 	end)
 	ns.padActive = ok and on and true or false
 end
+-- Away: the game's AFK flag hides the HUD (Loop.lua). Read when the game says your flags changed and when the world loads,
+-- never per frame. An answer the game hides or refuses counts as not away.
+if not pcall(ev.RegisterUnitEvent, ev, "PLAYER_FLAGS_CHANGED", "player") then pcall(ev.RegisterEvent, ev, "PLAYER_FLAGS_CHANGED") end
+local function readAway()
+	local ok, afk = pcall(UnitIsAFK, "player")
+	ns.away = (ok and not (issecretvalue and issecretvalue(afk)) and afk) and true or false
+end
 
 local kindOf = {}
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_WATCH_UPDATE", "UI_INFO_MESSAGE" }) do
@@ -149,6 +156,9 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, _, arg4)
 		initDB()
 		discoverBars()
 		rebuildLists()
+		readAway()
+	elseif event == "PLAYER_FLAGS_CHANGED" then
+		readAway()
 	elseif event == "PLAYER_LEAVING_WORLD" then
 		-- (shifted frames go back before a logout or a loading screen, ahead of any addon saving its frames' places there,
 		-- so a saved place never takes the shift in and creeps further each session; audit 2026-11-10 evening. The shift
@@ -209,6 +219,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, _, arg4)
 		local i = chatKindOf[event]
 		if barBit(DB.chatKinds, i) then
 			bumpChat()
+			if i == 1 then ns.whisperUntil = ns.chatUntil end -- (Whispers: the one kind that brings up the chat while away)
 			if ns.debugOn then
 				local channel = ""
 				if event == "CHAT_MSG_CHANNEL" and not (issecretvalue and issecretvalue(arg4)) then

@@ -77,8 +77,11 @@ do
 	end
 end
 
+-- (ChatEdit_GetActiveWindow is only an old name the game keeps for addons; it goes when Blizzard drops those, so the game's
+-- own ChatFrameUtil.GetActiveWindow is asked first)
 local function chatTyping()
-	return ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() and true or false
+	local get = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
+	return get and get() and true or false
 end
 
 local function chatHovered()

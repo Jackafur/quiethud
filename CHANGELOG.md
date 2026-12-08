@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.5-beta6
+
+A test build. Your settings carry over. Everything in 1.7.5-beta5, plus:
+
+### Added
+
+- **AFK hides the HUD.** While the game marks you AFK, everything that fades is hidden, even an element with a Faded of its own, and nothing brings it up by itself: not a target, a drawn weapon, a zone change, quest news or your health changing. Only a whisper brings up the chat (when whispers are ticked on the Chat page). Mouse over, Mouse move and your Show all key still work, and a fight brings it back. Elements with Fade unticked stay as you set them.
+
+### Changed
+
+- **A tidier settings window.** It's 560 tall on every page now, so at UI scale 1.0 it fits the screen without shrinking. The Elements groups fold: click a group's name to open it, one at a time, and the one you opened last is open next time too. The settings that go with a column sit behind a small cog on its heading: Fade (the fade out animation), Show in combat (stay shown after combat), Weapon drawn (keep my weapon drawn), Target (only an enemy target counts), Mouse move and New info (their seconds). The player frame's "while health or power is changing" box is behind a cog by the Player frame row. Show when is called Show all and holds only the keys and the controller boxes that show the whole HUD. The Opacity page keeps every slider and scrolls with the mouse wheel or the scroll bar. Want the window taller? Drag the corner at its bottom right down (up to your screen; it keeps that size), and right-click the corner to go back to the default size. On Extras the pixel shift sliders are one short row each and the quest-mob key's explanation is its hover text. Your settings stay as they were, things just moved.
+- **Dungeon or raid** now also counts battlegrounds (arenas still don't), so whatever you tick there, like the minimap, stays shown in a battleground.
+- **Battleground**, a new row on the Elements page (under Info): the score at the top of the screen and the enemy flag carrier frames under the minimap. Fade starts unticked, so nothing changes until you tick it; then it shows in battlegrounds and on mouse over. How solid it gets is the Battleground slider on the Opacity page. If you added the score yourself with `/qhud add`, it stays where you put it.
+- **Lighter fades.** While something fades, QuietHUD checks what should be shown ten times a second instead of every frame, as it already did at rest. The fade itself still moves every frame, so it looks the same.
+- **One TOC file.** QuietHUD now ships only `QuietHUD.toc` (`QuietHUD_Camelot.toc` is gone). WowUp and CurseForge handle this by themselves. If you install by hand, delete the old `QuietHUD` folder first, or the old file stays and the game keeps reading it.
+
+### Fixed
+
+- **The Add an element list on the Opacity page** now closes on a right click too. Before, a right click or a right drag to turn the camera did nothing while it was open.
+- **Your own arrow's party dots** (`/qhud myarrow`) and **the quest key** no longer risk an error where the game won't say who is who, as it can in battlegrounds.
+- **`/qhud state` and `/qhud nav`** no longer stop with an error when the game hides a frame's opacity (Low health on a bar does). They print "hidden by the game" there, and say when another addon took over a frame's opacity (another UI's chat tabs, for example), which is why such a frame may not fade.
+
 ## 1.7.5-beta5
 
 A test build. Your settings carry over. Everything in 1.7.5-beta4, plus:

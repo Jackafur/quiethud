@@ -14,6 +14,30 @@ local syncControls, resetDefaults, toggleConfig = ns.syncControls, ns.resetDefau
 local frameUnderMouse, addExtra, removeExtra = ns.frameUnderMouse, ns.addExtra, ns.removeExtra
 local frameChain, findText = ns.frameChain, ns.findText
 
+-- The AFK line of /qhud state: the game's flag, and why it does not count now when it does not (Loop.lua's away; audit Dec 8 F5).
+local function awayText()
+	if not ns.away then return "no" end
+	if not DB.enabled then return "yes, but QuietHUD is switched off" end
+	if UnitAffectingCombat("player") then return "yes, but not in a fight" end
+	if (EditModeManagerFrame and EditModeManagerFrame:IsShown()) or ns.naowhEditing or ns.nockEditing or ns.rogueEditing then
+		return "yes, but not while an edit mode is open"
+	end
+	return "yes, everything that fades is hidden until you are back"
+end
+
+-- A frame's opacity as text for the commands that print it: "hidden by the game" for a value the game hides (the Low health
+-- column puts one on the bars) instead of stopping the command, and a note when another addon hooked or replaced the frame's
+-- SetAlpha (woc.alphaTaken), since that addon may set the opacity itself. effective: GetEffectiveAlpha.
+local function alphaText(f, effective)
+	local get = effective and f.GetEffectiveAlpha or f.GetAlpha
+	if not get then return "none" end
+	local ok, a = pcall(get, f)
+	local text = not ok and "unreadable" or (issecretvalue and issecretvalue(a)) and "hidden by the game"
+		or type(a) == "number" and string.format("%.2f", a) or "?"
+	if not effective and woc.alphaTaken(f) then text = text .. " (another addon hooked or replaced its SetAlpha and may set it itself)" end
+	return text
+end
+
 SLASH_QUIETHUD1 = "/qhud"
 SlashCmdList["QUIETHUD"] = function(msg)
 	local cmd, rest = (msg or ""):match("^(%S*)%s*(.-)%s*$")
@@ -51,15 +75,16 @@ SlashCmdList["QUIETHUD"] = function(msg)
 			end
 			local function alpha(name)
 				local f = _G[name]
-				return (f and f.GetAlpha) and string.format("%.2f", f:GetAlpha()) or "none"
+				return type(f) == "table" and alphaText(f) or "none"
 			end
 			print(string.format("QuietHUD state: enabled=%s, shown opacity=%.2f, idle opacity=%.2f, wake: combat=%s weapon=%s target=%s mouse=%s",
 				tostring(DB.enabled and true or false), DB.base or 0, DB.idle or 0, tostring((woc.wake or {}).fight or false),
 				tostring((woc.wake or {}).weapon or false), tostring((woc.wake or {}).target or false), tostring((woc.wake or {}).mouse or false)))
-			print(string.format("QuietHUD triggers: in combat=%s, after-combat linger=%s, weapon drawn=%s, has target=%s, mouse moving=%s",
+			print(string.format("QuietHUD triggers: in combat=%s, after-combat linger=%s, weapon drawn=%s, has target=%s, mouse moving=%s, away (AFK)=%s",
 				tostring(UnitAffectingCombat("player") and true or false), tostring(GetTime() < ns.combatEnd),
 				tostring((weaponDrawn())) .. (inAnimalForm() and " (an animal form counts as put away)" or ""), tostring(UnitExists("target") and true or false),
-				woc.anyRow(T.MOUSE) and tostring(mouseActive(GetTime())) or "no row has Mouse move"))
+				woc.anyRow(T.MOUSE) and tostring(mouseActive(GetTime())) or "no row has Mouse move",
+				awayText()))
 			do
 				local function shown(fn, ...)
 					local ok, v = pcall(fn, ...)
@@ -76,7 +101,8 @@ SlashCmdList["QUIETHUD"] = function(msg)
 					kind, shown(UnitPower, "player", tonumber(kind)), shown(UnitPowerMax, "player", tonumber(kind))))
 			end
 			print("QuietHUD alpha now: PlayerFrame=" .. alpha("PlayerFrame") .. ", MainActionBar=" .. alpha("MainActionBar")
-				.. ", TargetFrame=" .. alpha("TargetFrame") .. ", MinimapCluster=" .. alpha("MinimapCluster"))
+				.. ", TargetFrame=" .. alpha("TargetFrame") .. ", MinimapCluster=" .. alpha("MinimapCluster")
+				.. ", ChatFrame1=" .. alpha("ChatFrame1") .. ", ChatFrame1Tab=" .. alpha("ChatFrame1Tab"))
 			local okSpeed, speed = pcall(GetUnitSpeed, "player")
 			local speedText = not okSpeed and "unreadable" or ((issecretvalue and issecretvalue(speed)) and "hidden by the game" or tostring(speed))
 			print(string.format("QuietHUD minimap: trigger number=%s, Minimap shown=%s, alpha=%s, walking speed=%s, moving detected by=%s, moving window left=%.1fs, zone-change window=%s, indoors=%s, in %s / %s",
@@ -278,9 +304,9 @@ SlashCmdList["QUIETHUD"] = function(msg)
 				local rec = navHosts[f]
 				local okP, parent = pcall(f.GetParent, f)
 				local parentName = (okP and parent and (parent.GetName and parent:GetName() or "<unnamed>")) or "?"
-				print(string.format("  %s: moved into our container=%s, parent=%s, own opacity %.2f, container opacity %s, effective opacity %.2f, shown=%s",
-					name, tostring(rec ~= nil), tostring(parentName), f:GetAlpha(), rec and string.format("%.2f", rec.host:GetAlpha()) or "n/a",
-					f:GetEffectiveAlpha(), tostring(f:IsShown())))
+				print(string.format("  %s: moved into our container=%s, parent=%s, own opacity %s, container opacity %s, effective opacity %s, shown=%s",
+					name, tostring(rec ~= nil), tostring(parentName), alphaText(f), rec and alphaText(rec.host) or "n/a",
+					alphaText(f, true), tostring(f:IsShown())))
 			end
 		end
 		if ns.navLastError then print("QuietHUD: the last problem moving a frame into the container: " .. ns.navLastError) end
@@ -397,8 +423,8 @@ SlashCmdList["QUIETHUD"] = function(msg)
 						if frame ~= target then
 							local l, b, w, h = rectOf(frame)
 							if l and w > 0 and h > 0 and overlap(l, b, w, h) >= 0.6 * area and w * h <= 3 * area then
-								found[#found + 1] = { size = w * h, text = string.format("frame  %s  (%.0fx%.0f, strata %s, level %d, alpha %.2f)",
-									frameChain(frame), w, h, tostring(frame:GetFrameStrata()), frame:GetFrameLevel(), frame:GetAlpha()) }
+								found[#found + 1] = { size = w * h, text = string.format("frame  %s  (%.0fx%.0f, strata %s, level %d, alpha %s)",
+									frameChain(frame), w, h, tostring(frame:GetFrameStrata()), frame:GetFrameLevel(), alphaText(frame)) }
 							end
 						end
 						for _, region in ipairs({ frame:GetRegions() }) do
@@ -406,8 +432,8 @@ SlashCmdList["QUIETHUD"] = function(msg)
 								local l, b, w, h = rectOf(region)
 								if l and w > 0 and h > 0 and overlap(l, b, w, h) >= 0.6 * area and w * h <= 3 * area then
 									local okColor, r, g, bl, a = pcall(region.GetVertexColor, region)
-									found[#found + 1] = { size = w * h, text = string.format("texture on  %s  (%.0fx%.0f, layer %s, alpha %.2f, colour %s)",
-										frameChain(frame), w, h, tostring(region:GetDrawLayer()), region:GetAlpha(),
+									found[#found + 1] = { size = w * h, text = string.format("texture on  %s  (%.0fx%.0f, layer %s, alpha %s, colour %s)",
+										frameChain(frame), w, h, tostring(region:GetDrawLayer()), alphaText(region),
 										okColor and string.format("%.2f/%.2f/%.2f/%.2f", r or 0, g or 0, bl or 0, a or 0) or "?") }
 								end
 							end

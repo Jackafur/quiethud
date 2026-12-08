@@ -129,7 +129,7 @@ do
 			local f = _G[name]
 			if type(f) == "table" and f.SetAlpha and not seen[f] then
 				seen[f] = true
-				hooksecurefunc(f, "SetAlpha", keep)
+				woc.hookAlpha(f, keep)
 			end
 		end
 		applyList("rxp", a)

@@ -11,27 +11,24 @@ optional, and nothing is hidden unless you turn it on.
 Open the settings with `/qhud`, or from the game's options: Esc, Options, AddOns, QuietHUD, "Open QuietHUD settings". It opens on the Elements page, and there are seven pages. Hover a column heading or an element's name to see what it means.
 
 **Elements** (what fades, and what shows each one)
-- A grid with a row for each element, in groups. Bars: the action bars (with the stance, pet, totem and XP bars), bags bar and menu bar, plus Dominos while it's loaded. Controller (only while a controller is enabled in the game's options): the controller bar, the aiming dot in the middle of the screen and the button reminder box at the top left, a row each. Unit frames: player frame, target and focus, pet frame, party and raid, and the party panel (the side panel that pops out of the arrow tab, with the party markers and Leave Party). Auras and alerts: buffs, debuffs, cooldown trackers and alerts (the durability icon, the loss of control alert, external defensives and the "world will refresh" notice). Info: objective tracker, chat and minimap. Other: damage meter and frames you added, plus Naowh, Naowh alerts and Flight timer while Naowh Forever is loaded. While RestedXP is loaded, its windows get a group at the end.
+- A grid with a row for each element, in groups. Bars: the action bars (with the stance, pet, totem and XP bars), bags bar and menu bar, plus Dominos while it's loaded. Controller (only while a controller is enabled in the game's options): the controller bar, the aiming dot in the middle of the screen and the button reminder box at the top left, a row each. Unit frames: player frame, target and focus, pet frame, party and raid, and the party panel (the side panel that pops out of the arrow tab, with the party markers and Leave Party). Auras and alerts: buffs, debuffs, cooldown trackers and alerts (the durability icon, the loss of control alert, external defensives and the "world will refresh" notice). Info: objective tracker, chat, minimap and battleground (the score at the top of the screen and the enemy flag carrier frames). Other: damage meter and frames you added, plus Naowh, Naowh alerts and Flight timer while Naowh Forever is loaded. While RestedXP is loaded, its windows get a group at the end.
+- The groups fold: click a group's name to open it, and the group that was open folds. The one you opened last is open the next time you open the window.
 - Each row has a Fade box, then one box per thing that can show that element: Show in combat, Hide in combat, Moving, Target, Mouse move (while you move the mouse or turn the camera with it or with a controller stick), Mouse over, Dungeon or raid (while you're inside one), Weapon drawn, and New info (quest progress for the tracker, new messages for chat, a zone change for the minimap).
+- A small cog beside a heading holds more for that column. Fade: how long the fade out takes (the chat has its own time on the Chat page). Show in combat: how long things stay shown after a fight (up to 3 minutes). Weapon drawn: keep my weapon drawn after spells, chests and crafting (off by default, see below). Target: only an enemy target counts (off by default), so a vendor, a quest giver or a friendly player leaves the HUD faded. Mouse move: how many seconds things stay after the mouse stops. New info: how long quest progress or a new zone keeps the tracker, the minimap and RestedXP up (up to 3 minutes; the chat has its own time on the Chat page).
+- The cog beside Player frame: show the player frame while health or power is changing (off by default). Only the player frame comes up, and it fades a few seconds after the last change (3, or 8 for mana), so once you're topped off.
 - Show in combat and Hide in combat sit together. Ticking one unticks the other. Hide in combat takes the element away completely in a fight, whatever else is ticked and whatever the Faded opacity is. With both empty, the fight doesn't matter.
 - Mouse over is optional for every element. For "only on mouse over", leave just that one box ticked in the row. An element with only Fade ticked sits at the Faded opacity all the time, so with Faded at 0 it stays hidden, which is a way to keep the bags bar or the menu bar off.
-- On a fresh install everything fades, and comes up in combat, while you move and on mouse over (the tracker, chat and minimap also for New info).
+- On a fresh install everything fades, and comes up in combat, while you move and on mouse over (the tracker, chat and minimap also for New info). The Battleground row is the exception: its Fade starts unticked.
 - The cast bar and the breath bar (the underwater timer, which also shows fatigue and feign death) aren't in the grid. They appear by themselves when needed: casting shows the cast bar and a running timer shows the breath bar, even when everything else is faded, so they only have an opacity.
 - The minimap's row works like the others. Moving shows it only while you move and an unticked Fade never fades it. Everything fades to the Global Faded on the Opacity page, unless you gave it a Faded of its own there.
 - A flight path doesn't count as moving. The HUD fades during the flight like you're standing still and comes back when you land and walk.
+- While the game marks you AFK, everything that fades is hidden, even an element with a Faded of its own, and nothing brings it up by itself: not a target, a drawn weapon, a zone change, quest news or your health changing. Only a whisper brings up the chat (when whispers are ticked on the Chat page), Mouse over, Mouse move and your Show all key still work, and a fight brings it back. Elements with Fade unticked stay as you set them.
 - An element with Fade unticked is never faded. It stays at its own opacity from the Opacity page, or fully solid when that is Global. So to keep something at 0.5 all the time, untick its Fade and set its own opacity to 0.5.
 
-**Show when** (the settings that go with the Elements columns, under headings named like them)
-- Show in combat: how long things stay shown after a fight (up to 3 minutes).
-- Weapon drawn: keep my weapon drawn after spells, chests and crafting (off by default, see below).
-- Mouse move: how many seconds things stay after the mouse stops.
-- New info: how long quest progress or a new zone keeps the tracker, the minimap and RestedXP up (up to 3 minutes). The chat has its own time on the Chat page.
-- Player frame: show the player frame while health or power is changing (off by default). Only the player frame comes up, and it fades a few seconds after the last change (3, or 8 for mana), so once you're topped off.
-- Fading out: how long elements take to fade out (the chat has its own time on the Chat page).
-- Show the whole HUD on demand: hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, QuietHUD), held or as a toggle. With a controller (the Controller part of the page), hold LB and RB together, or LT and RT, or one button: LB, RB, LT or RT, a box for each (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
-- Target: Only an enemy target counts (off by default) leaves the HUD faded while you target a vendor, a quest giver or a friendly player.
+**Show all** (show the whole HUD at once)
+- Hold Alt, Ctrl or Shift, or tap one to toggle it, or use a key you bind (Esc, Options, Keybindings, QuietHUD), held or as a toggle. With a controller (the Controller part of the page), hold LB and RB together, or LT and RT, or one button: LB, RB, LT or RT, a box for each (the game keeps those buttons for itself, so they can't be bound to QuietHUD's keys). With Stay shown while the mouse moves after I let go (off by default), letting go while you move the mouse keeps the HUD up until the mouse stops.
 
-**Opacity** (how solid each thing is)
+**Opacity** (how solid each thing is; the page scrolls, with the mouse wheel or the scroll bar. To see more of it at once, drag the corner at the window's bottom right down: the window gets taller, up to your screen, and keeps that size. Right-click the corner to go back to the default size)
 - Global: one value for Shown and one for Faded (0 hides it completely and reads Hidden). Every element follows Global unless it has its own: under "Shown per element" there's a slider for each element, in two columns and the same groups as the Elements page, where Global (the far left of the slider) follows the global value and any number uses that instead. Under "Faded per element" there's a list that starts empty. Click Add an element and pick one, and it gets a row with its own Faded bar while the rest keep fading to the Global Faded. The x on the row takes it off the list again. Nothing fades to more than its own Shown.
 - The open bag windows and tooltips, and a box to darken the minimap instead of making it see-through (see Minimap below).
 - Chat, the minimap, the open bag windows and tooltips are solid until you change them.
@@ -41,7 +38,7 @@ Open the settings with `/qhud`, or from the game's options: Esc, Options, AddOns
 - Mouse over only: the bar fades by itself and only comes up when your mouse is on it. Fights and targets don't bring it up.
 - Low health and Low mana: the bar comes up while your health or mana is low. Low health goes by Naowh Forever's "Show Below" for its health potion icon when you have Naowh, 35% without it. Low mana is 35%. One or the other per bar.
 - Click through: a ticked bar's buttons never take mouse clicks, shown or faded; its keys still work.
-- Show with ... (named after your way to show the whole HUD, like Show with Alt; there once the Show when page has one): ticked (default), the bar is shown with the whole HUD; unticked, that leaves it as it is.
+- Show with ... (named after your way to show the whole HUD, like Show with Alt; there once the Show all page has one): ticked (default), the bar is shown with the whole HUD; unticked, that leaves it as it is.
 - The pet bar has a row of its own, under Action Bar 8. With WackyBars, the rows are named after its bars.
 - Optionally shorten the hotkey text on all bars, and on the pet, stance, possess and totem bars: Num Pad 1 shows N1, Mouse Button 4 shows M4, Ctrl plus Num Pad 1 shows cN1, Shift plus 1 shows s1, and so on, so long key names no longer show as "NUM...". Turning it off puts the original text back.
 
@@ -94,9 +91,15 @@ whether or not it's a fight.
 drink or wait on energy between fights, without waking the rest of the HUD. The game doesn't let addons read
 your health or power, so QuietHUD goes by them changing: the frame stays while they move and for a few seconds after (3, or 8 for mana, which waits a moment after a cast before it comes back).
 
-**Dungeons and raids.** Every row of the Elements grid has a Dungeon or raid box. Tick one and that element stays shown while you're inside a dungeon or raid
-instance (any instance except battlegrounds and arenas), and fades again when you leave. If it doesn't seem to
+**Dungeons and raids.** Every row of the Elements grid has a Dungeon or raid box. Tick one and that element stays shown while you're inside a dungeon, a raid
+or a battleground (any instance except arenas), and fades again when you leave. If it doesn't seem to
 work, run `/qhud instance` inside the instance and report what it prints.
+
+**Battleground.** Its row on the Elements page covers the score at the top of the screen (flags, bases, the timer) and the
+enemy flag carrier frames under the minimap. Its Fade starts unticked, so QuietHUD leaves both alone until you tick it.
+Ticked, they show in battlegrounds (its Dungeon or raid box) and on mouse over, and fade everywhere else. The score frame
+also holds world event and zone widgets, so those fade with it. If you added the score yourself with `/qhud add`, it stays
+where you put it. To give it to the row instead, take it off your list with `/qhud remove <frame name>` (`/qhud list` shows the name).
 
 **Minimap.** Its row in the Elements grid works like any other. Moving fades it
 out when you stand still and brings it back when you move, which suits a minimap that's only really useful while
@@ -218,7 +221,7 @@ puts it on the Added frames row.
 Keybinds: Esc, Options, Keybindings, QuietHUD (its own section). You can bind "Weapon drawn (toggle)" (the same as `/qhud toggle`), "Show all
 (hold)" (hold it to see everything at once, let go and it fades again), "Show all (toggle)" (press it once to see
 everything, press it again to go back), and, if you turn the feature on, "Target highlighted
-quest mob". If you'd rather not use a key binding, the Show when page has boxes that show the whole HUD while you hold Alt, Ctrl
+quest mob". If you'd rather not use a key binding, the Show all page has boxes that show the whole HUD while you hold Alt, Ctrl
 or Shift, or toggle it when you tap one on its own (Alt+1 and Alt+click don't count, so your keybinds still work). Hold
 or tap, one at a time: ticking a box on one side unticks the other side.
 
@@ -256,12 +259,11 @@ In general, buttons that another addon moves out of their bar are faded by name,
 QuietHUD keeps its settings in the game's saved variables only. Up to 1.5.0 it also kept a copy in account macros
 (`QuietHUD data`, `QuietHUD bags`, `QuietHUD opacity`, `QuietHUD groups` and `QuietHUD frames`) because the Forever beta
 didn't read saved variables back for a while. 1.6.0 doesn't use them anymore, so you can delete them. Your settings from
-1.5.0 carry over when you update. Both `QuietHUD.toc` and `QuietHUD_Camelot.toc` are shipped, because the client looks
-for the `_Camelot` manifest.
+1.5.0 carry over when you update. Since 1.7.5 QuietHUD ships one manifest, `QuietHUD.toc`.
 
 ## Install
 
-Run `.\install.ps1`, or copy the `QuietHUD` folder into
+Run `.\install.ps1`, or delete your old `QuietHUD` folder and copy the new one into
 `World of Warcraft\_forever_\Interface\AddOns\` yourself, including the `masks` folder inside it, then fully
 restart the client (it only reads addon manifests and new image files at startup).
 

@@ -16,5 +16,9 @@ if (-not (Test-Path -LiteralPath $Game -PathType Container)) {
 $src = Join-Path $PSScriptRoot 'QuietHUD'
 $dst = Join-Path $Game 'Interface/AddOns/QuietHUD'
 New-Item -ItemType Directory -Path $dst -Force | Out-Null
+# A TOC the addon no longer ships goes: the game and WowUp both take QuietHUD_Camelot.toc over QuietHUD.toc, so one left
+# from before 1.7.5 would load the old file list (QuietHUD ships one TOC since Dec 8).
+Get-ChildItem -LiteralPath $dst -Filter '*.toc' -File | Where-Object { -not (Test-Path -LiteralPath (Join-Path $src $_.Name)) } |
+    Remove-Item -Force
 Copy-Item (Join-Path $src '*') -Destination $dst -Recurse -Force
 "Installed to $dst. Fully restart WoW so it reads the addon manifest."

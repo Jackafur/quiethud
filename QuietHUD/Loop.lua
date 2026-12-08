@@ -121,7 +121,7 @@ local function holdText(fs)
 end
 
 -- While I hold LB, RB, LT or RT, a box for each (peekPadLB, peekPadRB, peekPadLT, peekPadRT, since Dec 2), and While I hold
--- LB and RB / LT and RT together (peekPad, peekPadTriggers), all on the Show when page. A controller player on CurseForge,
+-- LB and RB / LT and RT together (peekPad, peekPadTriggers), all on the Show all page. A controller player on CurseForge,
 -- Nov 17: "hold L1+R1 and the hidden UI elements would show"). In controller mode the game keeps the shoulder buttons and the
 -- triggers for itself, so a key binding on them never runs, and its own switches for them (GamepadMode, Blizzard_Gamepad)
 -- were never called on the owner's setup either (a probe printed nothing). So the buttons are read as they are, whatever
@@ -189,7 +189,9 @@ do
 	end
 end
 
-local function update(dt)
+-- stepOnly: a frame in the middle of a fade (see the driver below). What shows each element, Hide in combat and the Low
+-- health check keep their answers from the last full pass; only the opacity is stepped and written.
+local function update(dt, stepOnly)
 	local now = GetTime()
 	-- Edit Mode, Naowh's HUD Editor (its mover plates sit inside the frames, so a faded frame would hide its plate; see
 	-- rebuildLists in Core.lua), Nock's edit mode or Rogue Resources unlocked: everything is shown in full and the pixel shift
@@ -198,6 +200,12 @@ local function update(dt)
 		or ns.rogueEditing or false
 	local combat = UnitAffectingCombat("player") and true or false
 	local enabled = DB.enabled
+	-- Away (the game's AFK flag, Events.lua), out of a fight: the longest stretch of a still screen, so every element that fades
+	-- goes to hidden, whatever its Faded, and what holds the HUD up by itself does not hold it (a target, the weapon, Dungeon or
+	-- raid, New info other than a whisper in the chat, health changing, Low health and Low mana; his "a whisper still wakes the
+	-- chat"; audit Dec 8 F2). The mouse, the keys and typing still show it. Elements with Fade unticked are left as they are.
+	-- Cost: one flag read per update, the game's flag asked only on its message.
+	local away = (enabled and ns.away and not combat and not edit) and true or false
 
 	-- Switched off: what shows an element (moving, the instance, the weapon, a target, the mouse, the trigger rows) is not
 	-- asked at all, also in a fight or while things are still being put back; with QuietHUD off none of it is used. At the
@@ -214,8 +222,9 @@ local function update(dt)
 	end
 
 	woc.mouseMembership(enabled and not edit) -- (before any group is written)
-	if enabled then
-		-- Dungeon or raid and Moving are asked only while a row has that column ticked, like the weapon and the mouse below.
+	if enabled and not stepOnly then
+		-- Dungeon or raid and Moving are asked only while a row that counts has that column ticked, like the weapon and the mouse
+		-- below (woc.anyRow leaves out a row that is off: an addon's that is not loaded, the Battleground row with Fade unticked).
 		-- Cost: a walk of the trigger rows (a bit test each) per column per update, instead of the game's instance, speed
 		-- and position questions every update.
 		local inside = woc.anyRow(T.INST) and inDungeonOrRaid() or false
@@ -233,12 +242,13 @@ local function update(dt)
 		wake.fight = combat or now < ns.combatEnd
 		wake.weapon = weaponOut
 		wake.target = UnitExists("target") and true or false
-		-- Only an enemy target counts (Show when page; a CurseForge ask, 2026-11-16: the HUD stays faded on a vendor or quest
+		-- Only an enemy target counts (the Target heading's cog; a CurseForge ask, 2026-11-16: the HUD stays faded on a vendor or quest
 		-- giver). Asked only while ticked and a target exists; an answer the game hides or refuses counts as an enemy, as before.
 		if wake.target and DB.targetEnemy then
 			local okE, enemy = pcall(UnitCanAttack, "player", "target")
 			if okE and not (issecretvalue and issecretvalue(enemy)) and not enemy then wake.target = false end
 		end
+		if away then wake.weapon, wake.target, inside = false, false, false end
 		wake.mouse = woc.anyRow(T.MOUSE) and mouseActive(now) and true or false
 		-- (no row with Moving: not moving, and the map log and /qhud state say why; the game's own "started moving" message
 		-- still sets ns.moveUntil, Events.lua. isMoving(true) forgets the last position once, so ticking Moving again later
@@ -265,8 +275,9 @@ local function update(dt)
 		vis.bars = triggered(DB.trigBars, wake, moved, false, combat, inside, barNames, false,
 			barBit(DB.trigBars, T.HOVER) and (anyHovered(barNames) or (woc.groupExtras() and ns.anyHoveredDeep(woc.groupExtras())) or false) or nil)
 		vis.player = triggered(DB.trigPlayer, wake, moved, false, combat, inside, LISTS.player)
-		-- Health or power changing brings the player frame up too (its own box on the Show when page); Hide in combat still wins.
-		if playerChanging((enabled and DB.notFullShows) and true or false, now) and not (combat and barBit(DB.trigPlayer, T.COMBAT)) then
+		-- Health or power changing brings the player frame up too (its own box, behind the cog by the Player frame row); Hide in combat still wins.
+		if playerChanging((enabled and DB.notFullShows) and true or false, now) and not away
+			and not (combat and barBit(DB.trigPlayer, T.COMBAT)) then
 			vis.player = true
 		end
 		vis.hud = triggered(DB.trigUnits, wake, moved, false, combat, inside, LISTS.hud)
@@ -279,7 +290,7 @@ local function update(dt)
 			elseif s.ownedHover then
 				names = woc.ownedNames(s.g, names)
 			end
-			vis[s.g] = triggered(gTrig(s), wake, moved, s.info and now < (ns[s.info] or 0) or false, combat, inside, names, s.deep)
+			vis[s.g] = triggered(gTrig(s), wake, moved, s.info and not away and now < (ns[s.info] or 0) or false, combat, inside, names, s.deep)
 		end
 		-- Casting shows the cast bar (not when it is set to hide in combat and you are in combat). A running breath, fatigue or feign
 		-- death timer shows the breath bar whatever its settings: with the HUD idle the breath bar would be invisible while you drown.
@@ -289,25 +300,26 @@ local function update(dt)
 		if mirrorTimerActive() then vis.breath = true end
 		vis.bags = triggered(DB.trigBagsBar, wake, moved, false, combat, inside, LISTS.bags)
 		vis.micro = triggered(DB.trigMicro, wake, moved, false, combat, inside, LISTS.micro)
-		vis.quest = triggered(DB.trigTracker, wake, moved, now < ns.questUntil, combat, inside, LISTS.quest)
-		vis.map = triggered(DB.trigMap, wake, moved, now < ns.mapUntil, combat, inside, LISTS.map, false,
+		vis.quest = triggered(DB.trigTracker, wake, moved, not away and now < ns.questUntil, combat, inside, LISTS.quest)
+		vis.map = triggered(DB.trigMap, wake, moved, not away and now < ns.mapUntil, combat, inside, LISTS.map, false,
 			barBit(DB.trigMap, T.HOVER) and (mouseInMapRect() or anyHovered(LISTS.map)) or false)
 		-- Chat is the one element whose hover is a list of frames, and typing always brings it up, even in combat.
 		local chatMask = DB.trigChat
 		-- (through triggered, with the chat's own hover answer)
-		local chatWanted = triggered(chatMask, wake, moved, now < ns.chatUntil, combat, inside, nil, false,
+		local chatWanted = triggered(chatMask, wake, moved, now < (away and ns.whisperUntil or ns.chatUntil), combat, inside, nil, false,
 			barBit(chatMask, T.HOVER) and chatHovered() or false)
 		-- (the one-time update note brings the chat up for a moment by itself, whatever its boxes say: audit 2026-11-06 update
 		-- path F3)
 		vis.chat = (chatWanted or chatTyping() or now < (ns.noticeUntil or 0)) and true or false
 		vis.nav = ns.navForce or triggered(DB.trigNav, wake, moved, false, combat, inside, LISTS.nav)
-		vis.rxp = triggered(DB.trigRxp, wake, moved, now < ns.questUntil, combat, inside, LISTS.rxp, true)
+		vis.rxp = triggered(DB.trigRxp, wake, moved, not away and now < ns.questUntil, combat, inside, LISTS.rxp, true)
 	end
 	local padHud, padTrig = woc.padHeld(now)
 	local showAll = edit or now < ns.peekUntil or (DB.peekAlt and IsAltKeyDown()) or (DB.peekCtrl and IsControlKeyDown())
 		or (DB.peekShift and IsShiftKeyDown()) or padHud or padTrig or now < ns.peekLingerUntil
 	-- (the bars as if the whole HUD were not shown, for a bar with Show with unticked: woc.barsCurOwn below)
-	local barsOwnWanted = vis.bars and true or false
+	if not stepOnly then loop.barsOwn = vis.bars and true or false end -- (kept: vis.bars below can be the show-all answer)
+	local barsOwnWanted = loop.barsOwn or false
 	if showAll then
 		for g in pairs(vis) do vis[g] = true end
 	end
@@ -320,7 +332,7 @@ local function update(dt)
 	-- Hide in combat (bit 5): in a fight the element goes all the way to 0, whatever its Faded opacity. Only worked out in a
 	-- fight: one bit per element per update then, nothing outside one.
 	local goneNow = combat and gone or nil
-	if combat then
+	if combat and not stepOnly then
 		for g, key in pairs(GONE_KEYS) do gone[g] = barBit(DB[key], T.COMBAT) end
 		for _, s in ipairs(SPLIT) do
 			if not s.noGrid then gone[s.g] = barBit(gTrig(s), T.COMBAT) end
@@ -330,17 +342,19 @@ local function update(dt)
 	-- counts now writes the bars again.
 	-- (bars 1 to 8: the pet bar has no Low health or Low mana since its own row; a bit left from 1.7.0-beta1 kept the
 	-- listening on for nothing; audit Nov 10)
-	local low8, mana8 = (DB.barLow or 0) % 256, (DB.barMana or 0) % 256
-	woc.lowListen(enabled and low8 > 0, enabled and mana8 > 0)
-	local lowOn = (enabled and (low8 > 0 or mana8 > 0) and DB.fadeBars and not edit
-		and not (combat and barBit(DB.trigBars, T.COMBAT))) and true or false
-	if lowOn then -- (asked only while a bar is ticked)
-		local okDead, dead = pcall(UnitIsDeadOrGhost, "player")
-		if okDead and dead then lowOn = false end
-	end
-	if lowOn ~= (woc.lowOn or false) then
-		woc.lowOn = lowOn
-		woc.applied.bars, woc.mbA = nil, {} -- (the group and the Mouse over bars)
+	if not stepOnly then
+		local low8, mana8 = (DB.barLow or 0) % 256, (DB.barMana or 0) % 256
+		woc.lowListen(enabled and low8 > 0, enabled and mana8 > 0)
+		local lowOn = (enabled and (low8 > 0 or mana8 > 0) and DB.fadeBars and not edit and not away
+			and not (combat and barBit(DB.trigBars, T.COMBAT))) and true or false
+		if lowOn then -- (asked only while a bar is ticked)
+			local okDead, dead = pcall(UnitIsDeadOrGhost, "player")
+			if okDead and dead then lowOn = false end
+		end
+		if lowOn ~= (woc.lowOn or false) then
+			woc.lowOn = lowOn
+			woc.applied.bars, woc.mbA = nil, {} -- (the group and the Mouse over bars)
+		end
 	end
 	local mapAlpha, anyFade = 1, false
 	for _, g in ipairs(FADE_ORDER) do
@@ -369,7 +383,7 @@ local function update(dt)
 			if g == "map" then woc.mapPeak = peak end
 			-- Everything fades to the Global Faded, an element with a Faded of its own to that, and to 0 while Hide in combat
 			-- holds it (woc.fadedFloor). Never above its Shown.
-			local floor = woc.fadedFloor(g, goneNow and goneNow[g])
+			local floor = woc.fadedFloor(g, away or (goneNow and goneNow[g]))
 			local low = math.min(floor, peak)
 			if g == "bars" then
 				-- (the bars' fade for a bar of its own, ActionBars.lua applyBars: Show with Alt unticked,
@@ -429,8 +443,9 @@ local function update(dt)
 		end
 	end
 	-- The mouseover list and the bars with Mouse over of their own (Triggers.lua, ActionBars.lua).
-	if woc.mouseOnly(dt, enabled and not edit, showAll) then anyFade = true end
-	if woc.mouseBars(dt, showAll, combat and barBit(DB.trigBars, T.COMBAT)) then anyFade = true end
+	-- (away: to hidden like the groups, the mouse still shows them; audit Dec 8 F1)
+	if woc.mouseOnly(dt, enabled and not edit, showAll, away) then anyFade = true end
+	if woc.mouseBars(dt, showAll, combat and barBit(DB.trigBars, T.COMBAT), away) then anyFade = true end
 	if enabled and not edit then
 		woc.group("hidden", 0, false)
 		hiddenOn.hidden = true
@@ -524,8 +539,16 @@ driver:SetScript("OnUpdate", function(_, dt)
 		return
 	end
 	local elapsed = loop.clock
+	-- During a fade the questions (what shows each element, the first part of update) are asked ten times a second and at
+	-- every wake, as when nothing fades; the frames between only step the opacity and write it, so the fade is as smooth
+	-- (ElvUI's fader works the same way: events set the target, the frames only move the opacity). Every change the game
+	-- announces wakes a full pass at once; one it does not is seen within a tenth of a second. Cost while something fades:
+	-- the questions ten times a second instead of every frame (the moving question 130 times in a one-second fade at 144
+	-- frames a second before, 10 after: harness fade_steps.lua).
+	local stepOnly = loop.moving and not loop.wake and (loop.sinceAsked or 1) < 0.1
+	loop.sinceAsked = stepOnly and loop.sinceAsked + elapsed or 0
 	loop.clock, loop.wake = 0, false
-	local ok, err = pcall(update, elapsed)
+	local ok, err = pcall(update, elapsed, stepOnly)
 	if not ok and err ~= lastError then
 		lastError = err
 		print("QuietHUD error (shown once): " .. tostring(err))
@@ -563,7 +586,7 @@ do
 		pcall(EditModeManagerFrame.HookScript, EditModeManagerFrame, "OnHide", wakeLoop)
 	end
 end
--- The tap watcher (the Tap boxes on the Show when page): a ticked Alt, Ctrl or Shift pressed and let go within
+-- The tap watcher (the Tap boxes on the Show all page): a ticked Alt, Ctrl or Shift pressed and let go within
 -- TAP_SECONDS, with no other key or mouse button going down meanwhile, flips the whole HUD on or off (ns.peekUntil, as the
 -- Toggle the whole HUD key). The game says when a modifier goes down or up (MODIFIER_STATE_CHANGED) but not which other
 -- keys are pressed with it, so while a ticked key is held, and only then, it asks the game every frame whether any key
@@ -673,7 +696,7 @@ do
 		end
 	end)
 end
--- Stay shown while the mouse moves after I let go (the Show when page, peekLinger; the owner, Nov 15: Naowh's food and drink
+-- Stay shown while the mouse moves after I let go (the Show all page, peekLinger; the owner, Nov 15: Naowh's food and drink
 -- buttons take no click while Alt is held, and he wanted the HUD to still go at once after a plain look). Letting go of a
 -- ticked hold key (Alt, Ctrl or Shift, or the hold key binding's release, Commands.lua) keeps the whole HUD shown
 -- (ns.peekLingerUntil) for peekLingerSeconds, and again for that long after every cursor move; once the cursor stands still

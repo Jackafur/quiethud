@@ -162,7 +162,7 @@ local function barBit(mask, i)
 	return (math.floor((mask or 0) / 2 ^ (i - 1)) % 2) == 1
 end
 
--- Fading in takes FADE. Fading out takes the "Fade out animation" time of the Show when page (FADE unless it was changed), and
+-- Fading in takes FADE. Fading out takes the "Fade out animation" time (the cog on the Elements page's Fade heading) (FADE unless it was changed), and
 -- the chat has a fade-out time of its own.
 local function step(v, target, dt, outSeconds)
 	if v < target then return math.min(target, v + dt / FADE) end

@@ -118,6 +118,8 @@ local function woken(mask, wake)
 end
 -- Whether any row has a column ticked: the weapon state and the mouse watcher are only looked at while a row can use them.
 -- A row of an addon that is not loaded does not count (woc.off, see rebuildLists): it is not on the page to be unticked.
+-- Nor does the Battleground row while its Fade is unticked (a row that waits to be used, Settings.lua): its Dungeon or raid
+-- box is ticked from the start, and the game was asked for the instance on every update for a row that did nothing (audit Dec 7, F2).
 woc.anyRow = function(bit)
 	local off = woc.off
 	for _, k in ipairs(SPLIT.mainTrig) do
@@ -187,7 +189,7 @@ local function isMoving(forget)
 	return reason ~= "none"
 end
 
--- Any instance that is not PvP counts, so instance types this client adds or names differently still work.
+-- Any instance but an arena counts (battlegrounds too since Dec 7, the owner's ask from inside one), so instance types this client adds or names differently still work.
 -- The whole check is in a pcall and skips secret values, so it can never break the fade loop.
 -- A test switch (/qhud fakeinstance): for trying the "Dungeon or raid" column without being in one. Not saved, so a reload ends it.
 ns.fakeInstance = false
@@ -196,7 +198,7 @@ local function inDungeonOrRaid()
 	if not IsInInstance then return false end
 	local ok, inside, kind = pcall(IsInInstance)
 	if not ok or (issecretvalue and (issecretvalue(inside) or issecretvalue(kind))) then return false end
-	return inside and kind ~= "pvp" and kind ~= "arena" and true or false
+	return inside and kind ~= "arena" and true or false
 end
 
 -- The Mouse move column (off by default): true while the cursor moves, a controller stick is pushed (see below) or a mouse button is held (the cursor stands still
@@ -344,8 +346,9 @@ woc.ownedNames = function(g, names)
 	return out
 end
 -- The mouseover list. on: QuietHUD on and Edit Mode closed (else each frame goes back to full); all: show everything (the
--- peek key). Written on change; a frame owned by a later list (hidden) is left to it. Returns whether one is still fading.
-woc.mouseOnly = function(dt, on, all)
+-- peek key); away: AFK, faded to 0 instead of the Global Faded (Loop.lua). Written on change; a frame owned by a later list
+-- (hidden) is left to it. Returns whether one is still fading.
+woc.mouseOnly = function(dt, on, all, away)
 	local busy, list = false, ns.LISTS.mouseover or {}
 	for i = 1, #list do
 		local n = list[i]
@@ -361,7 +364,7 @@ woc.mouseOnly = function(dt, on, all)
 				if c ~= target then busy = true end
 				woc.moCur[n] = c
 				local peak = DB.base or 0.6
-				local low = math.min(DB.idle or 0, peak)
+				local low = away and 0 or math.min(DB.idle or 0, peak)
 				local a = low + (peak - low) * c
 				if woc.moA[n] ~= a then
 					woc.moA[n] = a

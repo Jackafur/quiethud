@@ -27,6 +27,7 @@ local LISTS = {}
 -- over and the action bars found by name (rebuildLists); /qhud debug.
 ns.drawn, ns.questUntil, ns.mapUntil, ns.chatUntil, ns.combatEnd, ns.moveUntil = false, 0, 0, 0, 0, 0
 ns.spyUntil = 0 -- (Spy's alarm, the Spy row's New info: Events.lua hookSpy)
+ns.away, ns.whisperUntil = false, 0 -- (the game's AFK flag, Events.lua; while away only a whisper brings up the chat: Loop.lua)
 ns.peekUntil = 0   -- the "hold to show" key: everything is shown until this time
 ns.peekLingerUntil = 0 -- (after a hold key is let go, with Stay shown while the mouse moves: Loop.lua)
 ns.barHover, ns.discovered = {}, {}
@@ -34,6 +35,19 @@ ns.barHover, ns.discovered = {}, {}
 -- faded on their own and counted for mouse over. ignoring: the buttons told to ignore their parent's opacity (checkElsewhere).
 local elsewhere = { bars = {}, extra = {}, ignoring = {} }
 ns.debugOn = false
+
+-- Whether two units are the same one, true only when the game says so plainly. On Forever the game can refuse to compare
+-- units, or hand back a hidden answer that addon code may not test (a battleground, a boss fight); both count as "not the
+-- same" (the party dots, Minimap.lua; the quest key, QuestKey.lua).
+ns.isUnit = function(a, b)
+	if C_Secrets and C_Secrets.CanCompareUnitTokens then
+		local okC, can = pcall(C_Secrets.CanCompareUnitTokens, a, b)
+		if not okC or (issecretvalue and issecretvalue(can)) or not can then return false end
+	end
+	local ok, same = pcall(UnitIsUnit, a, b)
+	if not ok or (issecretvalue and issecretvalue(same)) then return false end
+	return same and true or false
+end
 
 -- Write on change. Setting the opacity of every faded frame on every frame drawn costs about 50 SetAlpha calls a frame at
 -- idle, up to about 180 with another addon's buttons out of their bars. So a group is written when its opacity changes, and
@@ -73,6 +87,30 @@ do
 	-- compared): what keep and the drift pass put back over the plain want (ChatGPT's audit of Nov 6, F1).
 	local lowKept = setmetatable({}, { __mode = "k" })
 	local writing = false
+	-- Whose SetAlpha a frame has. The game keeps a hook on one frame in that frame's own table, so the function found there
+	-- right after QuietHUD's hook is remembered; anything else there, put before it or after it, is another addon's hook or
+	-- replacement (Tukui replaces its chat tabs' SetAlpha, ElvUI hooks them), and that addon may set the opacity itself.
+	-- Every QuietHUD SetAlpha hook goes through woc.hookAlpha; only /qhud state, around and nav ask woc.alphaTaken.
+	local ownAlpha = setmetatable({}, { __mode = "k" })
+	-- (two of the game's own mixins put a SetAlpha into every frame made with them: ItemButtonMixin, every bag slot and item
+	-- button, and the talent lines' PowerDependencyLineMixin; that one is the game's, not another addon's; audit Dec 8 F3)
+	local function gameAlpha(fn)
+		local m1, m2 = ItemButtonMixin, PowerDependencyLineMixin
+		return (type(m1) == "table" and fn == m1.SetAlpha) or (type(m2) == "table" and fn == m2.SetAlpha) or false
+	end
+	woc.hookAlpha = function(f, fn)
+		local okB, before = pcall(rawget, f, "SetAlpha")
+		local ok = pcall(hooksecurefunc, f, "SetAlpha", fn)
+		if ok then
+			local okA, after = pcall(rawget, f, "SetAlpha")
+			ownAlpha[f] = (okB and okA and (before == nil or before == ownAlpha[f] or gameAlpha(before))) and after or false
+		end
+		return ok
+	end
+	woc.alphaTaken = function(f)
+		local ok, fn = pcall(rawget, f, "SetAlpha")
+		return ok and fn ~= nil and fn ~= ownAlpha[f] and not gameAlpha(fn)
+	end
 	local function num(a) return type(a) == "number" and not (issecretvalue and issecretvalue(a)) end
 	-- Someone else set a held frame's opacity: QuietHUD's goes back on in the same call, unless they hid it (see yielded).
 	local function keep(f, a)
@@ -109,7 +147,7 @@ do
 		if woc.lift[f] and type(a) == "number" then a = math.max(a, woc.liftTo()) end
 		-- The hook goes on every written frame, also one written at full, so another addon hiding it later is seen (tried
 		-- again at the next write if the game refused it once).
-		if not hooked[f] then hooked[f] = pcall(hooksecurefunc, f, "SetAlpha", keep) or nil end
+		if not hooked[f] then hooked[f] = woc.hookAlpha(f, keep) or nil end
 		if not written[f] then
 			-- First sight: a frame already at 0 that QuietHUD never wrote was hidden by another addon, shown or not (one
 			-- set to 0 and hidden, then shown again by the game with no SetAlpha call, stays at 0).
@@ -614,6 +652,24 @@ woc.rowLabel = function(g)
 	if type(g) == "string" and g:find("^bar%d") then return "Action bars" end
 	return ROW_LABELS[g] or tostring(g)
 end
+-- A row that waits to be used (waits in SPLIT, Settings.lua: the Battleground row; audit Dec 7, F1 and F2). idle: its Fade is
+-- unticked, so its boxes count for nothing. used: Fade ticked, or Fade unticked with a Shown of its own, one fixed level (as
+-- ownOpacity in Loop.lua reads it): only then are its frames in its list. rebuildLists goes by both, and settingChanged
+-- builds the lists again when a Fade box or a Shown bar changed one of them (woc.waitState: every such row's two answers as
+-- one number). Cost: a walk of the rows at a settings change and at a rebuild; nothing in the loop.
+woc.noNames = {}
+woc.waitIdle = function(s) return not gFade(s) end
+woc.waitUsed = function(s)
+	local ov = DB[s.ovKey]
+	return (gFade(s) or (type(ov) == "number" and ov > 0 and ov < 0.999)) and true or false
+end
+woc.waitState = function()
+	local n = 0
+	for _, s in ipairs(SPLIT) do
+		if s.waits then n = n * 4 + (woc.waitIdle(s) and 2 or 0) + (woc.waitUsed(s) and 1 or 0) end
+	end
+	return n
+end
 local function rebuildLists()
 	local rxpTimers = _G.RXPFrameBarContainer
 	if not woc.rxpTimersHooked and type(rxpTimers) == "table" and type(rxpTimers.ClearAllPoints) == "function" then
@@ -761,7 +817,16 @@ local function rebuildLists()
 		end
 		-- (the Controller row while no controller is set up: not on the page either)
 		if s.when and not s.when() then woc.off[s.g] = true end
+		-- (a row that waits to be used, the Battleground row, while its Fade is unticked: it is on the page, but nothing
+		-- reads its boxes, so the instance is not asked for and, held at one fixed level, the mouse over it is not looked
+		-- at: an empty hover list; see woc.waitIdle)
+		if s.waits then
+			local idle = woc.waitIdle(s)
+			if idle then woc.off[s.g] = true end
+			s.hover = idle and woc.noNames or nil
+		end
 	end
+	woc.waitBuilt = woc.waitState()
 	-- The same for RestedXP's rows (Guide window, Arrow): without RestedXP, and with no frame added to their groups by hand,
 	-- their boxes count for nothing. The Arrow row's boxes still count while Naowh Forever is loaded: its waypoint is in the
 	-- nav list without RestedXP too (ChatGPT's audit, 2026-11-08 F1: a Weapon tick there was never looked at).
@@ -801,6 +866,21 @@ local function rebuildLists()
 		end
 	end
 	local extrasFor = {} -- (the frames added with /qhud add, per group: joined after every built-in list is made, below)
+	-- A row that waits to be used (the Battleground row, see woc.waitUsed above) lists its frames only while it is used. And
+	-- a frame the player added himself with /qhud add stays where he put it and is never listed in such a row, like Naowh's
+	-- pieces (woc.nameNaowhAuto): the row's Fade starts unticked, so a score he had fading with the Added frames row sat at
+	-- full after the update, while /qhud list and /qhud add said the Battleground row fades it (audit Dec 7, F1). By name, in
+	-- any group but the pixel shift's (a frame that is moved is not a frame that is faded). /qhud remove hands it to the row.
+	local byHand = {}
+	for g, list in pairs(DB.extra or {}) do
+		if g ~= "shift" and type(list) == "table" then
+			for _, n in ipairs(list) do byHand[n] = true end
+		end
+	end
+	local function waitSkip(g, n)
+		local s = SPLIT_BY[g]
+		return s and s.waits and (byHand[n] or not woc.waitUsed(s)) or false
+	end
 	for _, g in ipairs(ALL_LISTS) do
 		local merged, seen = {}, {}
 		local function add(n)
@@ -814,7 +894,7 @@ local function rebuildLists()
 		if g == "reporter" then
 			if DB.hideReporter then for _, n in ipairs(DEFAULT_LISTS.reporter) do add(n) end end
 		else
-			for _, n in ipairs(DEFAULT_LISTS[g]) do if not wbSkip(n) then add(n) end end
+			for _, n in ipairs(DEFAULT_LISTS[g]) do if not wbSkip(n) and not waitSkip(g, n) then add(n) end end
 		end
 		-- Dominos' frames: in the Action bars, Bags bar and Menu bar lists until the Dominos row has a setting of its own,
 		-- then all in its list (see the Dominos block in Frames.lua).
@@ -1108,7 +1188,10 @@ end
 
 -- After any settings change: every group is written again at once, and the open bags and the minimap buttons follow.
 local function settingChanged()
-	woc.peekSetCache = nil -- (the Show with column follows the Show when page)
+	-- (a row that waits to be used, the Battleground row, was taken into use or let go by its Fade box or its Shown bar: its
+	-- frames join or leave its list and its boxes count or stop counting, before the mouse watcher below asks; woc.waitState)
+	if woc.waitState() ~= woc.waitBuilt then rebuildLists() end
+	woc.peekSetCache = nil -- (the Show with column follows the Show all page)
 	woc.forget()
 	wakeLoop()
 	if woc.applyBarClicks then woc.applyBarClicks() end -- (a Click through box takes effect at once; audit 2026-11-10)

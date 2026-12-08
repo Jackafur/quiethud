@@ -91,7 +91,7 @@ local DEFAULTS = {
 	mouseSeconds = 3,
 	notFullShows = false,
 	keepDrawn = false,
-	targetEnemy = false, -- the Target column counts only a target you can attack (Show when page; Loop.lua)
+	targetEnemy = false, -- the Target column counts only a target you can attack (the cog on the Elements page's Target heading; Loop.lua)
 	bagX = 0, bagY = 0, -- where the open bag windows were dragged to (see the bags block)
 	moveBags = false, -- let QuietHUD move the open bags (Extras page)
 	hideMmButtons = false, -- hide the minimap buttons of other addons
@@ -141,6 +141,19 @@ local SPLIT = {
 		cols = { 7, 8, 9, 10, 2, 6, 5 }, hover = {} },
 	{ g = "padLegend", label = "Button reminder", frames = { "GamepadPersistentInputLegend" }, deep = true, uncounted = true,
 		when = padSetUp },
+	-- Battleground pieces, a row of their own (the owner, Dec 7, from a battleground: "just make a fucking section for bg score
+	-- elements"): the score at the top centre (flags, bases, the timer) and the enemy flag carrier frames under the minimap
+	-- (the game's old arena enemy frames: this client shows them only in a battleground, Blizzard_Deprecated_ArenaUI). Shown in
+	-- a battleground (Dungeon or raid counts them) and on mouse over once Fade is ticked. Fade starts unticked (audit Dec 7):
+	-- the score frame also holds world event and zone widgets outside instances, so nothing of theirs fades until a player
+	-- asks for it. uncounted: it has a Shown bar on the Opacity page like every row, which is not counted when the columns split.
+	-- waits: the row does nothing until a player uses it (audit Dec 7, F1 and F2). Used is Fade ticked, or Fade unticked with
+	-- a Shown of its own (one fixed level). Until then its frames are in no list, so nothing hooks or looks at them and /qhud
+	-- add takes them as before. While Fade is unticked its boxes count for nothing (woc.off), so the game is not asked for the
+	-- instance or the mouse on its account. And a frame the player added himself with /qhud add stays where he put it and never
+	-- joins the row, like Naowh's pieces. All in rebuildLists (Core.lua); nothing in the loop.
+	{ g = "bgScore", label = "Battleground", frames = { "UIWidgetTopCenterContainerFrame", "ArenaEnemyFramesContainer" },
+		trig = 32 + 8, fade = false, uncounted = true, waits = true },
 	{ g = "target", label = "Target and focus", frames = { "TargetFrame", "FocusFrame" } },
 	-- PetSpellBar is BetterBlizzFrames' pet cast bar: a separate frame on the screen that would not fade with PetFrame
 	-- (the name means nothing without that addon, and is skipped then).
@@ -268,11 +281,11 @@ SPLIT.groups = {
 	{ "Controller", { "Controller bar", "Aiming dot", "Button reminder" }, when = padSetUp },
 	{ "Unit frames", { "Player frame", "Target and focus", "Pet frame", "Party and raid", "Party panel" } },
 	{ "Auras and alerts", { "Buffs", "Debuffs", "Cooldown trackers", "Alerts" } },
-	{ "Info", { "Objective tracker", "Chat", "Minimap" } },
+	{ "Info", { "Objective tracker", "Chat", "Minimap", "Battleground" } },
 	{ "Other", { "Damage meter", "Added frames", "Naowh", "Naowh alerts", "Flight timer", "Nock", "Nock alerts", "Rogue Resources", "Spy" } },
 }
 
 -- For the files after this one (QuietHUD.toc).
 ns.DEFAULTS, ns.SETTINGS_VERSION, ns.SPLIT, ns.SPLIT_BY = DEFAULTS, SETTINGS_VERSION, SPLIT, SPLIT_BY
 ns.FADED_KEYS = FADED_KEYS
-ns.padSetUp = padSetUp -- (the Show when page's controller box: Config.lua)
+ns.padSetUp = padSetUp -- (the Show all page's controller boxes: Config.lua)

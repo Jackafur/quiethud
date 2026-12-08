@@ -126,7 +126,7 @@ do
 			below[f][m] = true
 			if not watched[f] and f.SetAlpha and not (f.IsForbidden and f:IsForbidden()) then
 				watched[f] = true
-				pcall(hooksecurefunc, f, "SetAlpha", function(self)
+				ns.woc.hookAlpha(f, function(self)
 					local what = "SetAlpha above"
 					if ns.debugOn then
 						local okN, name = pcall(self.GetName, self)

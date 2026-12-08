@@ -80,7 +80,7 @@ local function sheathToggled(source)
 	end
 end
 
--- "Keep my weapon drawn after spells, chests and crafting" (Show when page, off by default). The game puts the weapon away
+-- "Keep my weapon drawn after spells, chests and crafting" (the cog on the Elements page's Weapon drawn heading, off by default). The game puts the weapon away
 -- by itself for a cast out of combat (a buff, opening a chest, a lock, crafting, looting), which would drop the HUD with it.
 -- With the box ticked QuietHUD draws the weapon again a moment later, so the weapon and the HUD never disagree: one press of
 -- the sheath key puts both away. Told apart by the key: a weapon that went away with no press of the Toggle Sheath key

@@ -154,7 +154,7 @@ end
 -- The Show with Alt column (the owner, Nov 10; it was WackyBars' "Don't show when Alt held" tab before, per WackyBars bar): ticked
 -- (default) the bar comes up when you show the whole HUD (Alt, Ctrl or Shift held as set, the key, the button); unticked it
 -- goes on as if the whole HUD were not shown. Edit Mode shows everything anyway.
--- While no way to show the whole HUD is set (no box on the Show when page, no key bound) the column is hidden, so an old
+-- While no way to show the whole HUD is set (no box on the Show all page, no key bound) the column is hidden, so an old
 -- untick counts for nothing: the window's button and /qhud peek show every bar (audit 2026-11-10 evening). A slider drag
 -- on the Opacity page shows every bar too, so the bar being set can be seen (ns.previewUntil).
 woc.peekSet = function()
@@ -191,7 +191,8 @@ local function barHovered(i)
 	end
 	return false
 end
-woc.mouseBars = function(dt, all, gone)
+-- gone: Hide in combat holds the bars (no hover, to 0); away: AFK (to 0, the mouse still shows them; Loop.lua)
+woc.mouseBars = function(dt, all, gone, away)
 	local busy = false
 	local anyHov = false
 	for i = 1, #BAR_DEFS do
@@ -211,7 +212,7 @@ woc.mouseBars = function(dt, all, gone)
 			woc.mbCur[i] = c
 			local ov = DB.ovBars
 			local peak = (ov and ov > 0) and math.max(ov, 0.1) or (DB.base or 0.6)
-			local low = math.min(woc.fadedFloor("bars", gone), peak) -- (the Action bars' own Faded, and never above their Shown)
+			local low = math.min(woc.fadedFloor("bars", gone or away), peak) -- (the Action bars' own Faded, and never above their Shown)
 			local a = low + (peak - low) * c
 			if woc.mbA[i] ~= a then
 				woc.mbA[i] = a
