@@ -236,7 +236,9 @@ SlashCmdList["QUIETHUD"] = function(msg)
 				return
 			end
 			ns.arrowTest()
-			print("QuietHUD: test party for 30 seconds: your own arrow and four made-up party dots around you (a mage, a warrior, a priest, a hunter). Your setting is unchanged.")
+			print("QuietHUD: test party for 30 seconds: your own arrow and four made-up party dots around you (a mage, a warrior, a priest, a hunter). Your setting is unchanged."
+				.. ((DB.enabled ~= false and DB.fadeMinimap ~= false and not ns.barBit(DB.trigMap, T.NEWS))
+					and " New info is unticked on the Minimap row, so walk or put the mouse on the minimap to see it." or ""))
 			return
 		end
 		-- Idiot proof (the owner, Nov 24, with it going into the release: "so we need to be as idiot proof and explain it as

@@ -1,91 +1,35 @@
 # Changelog
 
-## 1.7.5-beta6
+## 1.7.5
 
-A test build. Your settings carry over. Everything in 1.7.5-beta5, plus:
+Your settings carry over. If you ran the 1.7.5 betas, this is beta6 with a few small fixes.
 
 ### Added
 
 - **AFK hides the HUD.** While the game marks you AFK, everything that fades is hidden, even an element with a Faded of its own, and nothing brings it up by itself: not a target, a drawn weapon, a zone change, quest news or your health changing. Only a whisper brings up the chat (when whispers are ticked on the Chat page). Mouse over, Mouse move and your Show all key still work, and a fight brings it back. Elements with Fade unticked stay as you set them.
-
-### Changed
-
-- **A tidier settings window.** It's 560 tall on every page now, so at UI scale 1.0 it fits the screen without shrinking. The Elements groups fold: click a group's name to open it, one at a time, and the one you opened last is open next time too. The settings that go with a column sit behind a small cog on its heading: Fade (the fade out animation), Show in combat (stay shown after combat), Weapon drawn (keep my weapon drawn), Target (only an enemy target counts), Mouse move and New info (their seconds). The player frame's "while health or power is changing" box is behind a cog by the Player frame row. Show when is called Show all and holds only the keys and the controller boxes that show the whole HUD. The Opacity page keeps every slider and scrolls with the mouse wheel or the scroll bar. Want the window taller? Drag the corner at its bottom right down (up to your screen; it keeps that size), and right-click the corner to go back to the default size. On Extras the pixel shift sliders are one short row each and the quest-mob key's explanation is its hover text. Your settings stay as they were, things just moved.
-- **Dungeon or raid** now also counts battlegrounds (arenas still don't), so whatever you tick there, like the minimap, stays shown in a battleground.
 - **Battleground**, a new row on the Elements page (under Info): the score at the top of the screen and the enemy flag carrier frames under the minimap. Fade starts unticked, so nothing changes until you tick it; then it shows in battlegrounds and on mouse over. How solid it gets is the Battleground slider on the Opacity page. If you added the score yourself with `/qhud add`, it stays where you put it.
-- **Lighter fades.** While something fades, QuietHUD checks what should be shown ten times a second instead of every frame, as it already did at rest. The fade itself still moves every frame, so it looks the same.
-- **One TOC file.** QuietHUD now ships only `QuietHUD.toc` (`QuietHUD_Camelot.toc` is gone). WowUp and CurseForge handle this by themselves. If you install by hand, delete the old `QuietHUD` folder first, or the old file stays and the game keeps reading it.
-
-### Fixed
-
-- **The Add an element list on the Opacity page** now closes on a right click too. Before, a right click or a right drag to turn the camera did nothing while it was open.
-- **Your own arrow's party dots** (`/qhud myarrow`) and **the quest key** no longer risk an error where the game won't say who is who, as it can in battlegrounds.
-- **`/qhud state` and `/qhud nav`** no longer stop with an error when the game hides a frame's opacity (Low health on a bar does). They print "hidden by the game" there, and say when another addon took over a frame's opacity (another UI's chat tabs, for example), which is why such a frame may not fade.
-
-## 1.7.5-beta5
-
-A test build. Your settings carry over. Everything in 1.7.5-beta4, plus:
-
-### Added
-
-- **Stay shown after I let go** on a controller: a new box under the controller boxes on the Show when page. After you let go of a ticked shoulder button or trigger, the whole HUD stays shown for the seconds set under Mouse move (Stay shown after the mouse stops), then fades. Picking up the mouse doesn't cut it short. Off by default.
-
-## 1.7.5-beta4
-
-A test build. Your settings carry over. Everything in 1.7.5-beta3, plus:
-
-### Added
-
-- **One shoulder button or one trigger shows the whole HUD** on a controller: the Show when page has a Controller part now, one box a line: LB+RB and LT+RT as before, then new boxes for LB, RB, LT and RT. Holding a ticked button shows the HUD, so you can read a trigger's actions while everything is faded. Tick as many as you like. Off by default.
-
-### Fixed
-
-- **Forever Dual Gathering:** switching QuietHUD off, or unticking the minimap's Fade, while its HUD or a scan had the minimap left the minimap, or the buttons around it, faded afterwards. They come back to full now.
-- **Forever Dual Gathering's HUD:** with the minimap's Shown at 1.00, the buttons around it stopped just short of full while its HUD was on. They come up all the way now.
-- **Forever Dual Gathering's HUD:** an addon's minimap pin that sets its own opacity (RestedXP's step pin) blinked in its HUD while the minimap was faded. It stays faded with the rest now.
-- **Forever Dual Gathering's HUD:** after a fade to hidden the buttons around the minimap (the zone name, tracking, mail) could stay gone until its HUD went off. They come back now.
-- **Forever Dual Gathering's HUD with Darken the minimap ticked:** after a scan from its HUD the buttons around the minimap stood at full and flickered. They stay faded now.
-
-## 1.7.5-beta3
-
-A test build. Your settings carry over. Everything in 1.7.5-beta2, plus:
-
-### Fixed
-
-- **Forever Dual Gathering's HUD:** after its HUD went off, the clock, the calendar button and the minimap's border could stay invisible until a reload, even with QuietHUD switched off. They come back now.
-- **Forever Dual Gathering's HUD:** while it was on, the buttons around the minimap (the zone name, tracking, mail) stayed at the opacity they had when it went on. They fade with the minimap again.
-- **Forever Dual Gathering's HUD with your own minimap arrow** (`/qhud myarrow on`): herbs, ore and the game's other icons were missing in its HUD, and QuietHUD's arrow came along into it. While the HUD is on, the game's icons are back and QuietHUD's arrow steps aside. It comes back when the HUD goes off.
-- **Forever Dual Gathering's HUD:** after its HUD had been on once, the minimap could turn square whenever it came back to full opacity (also in Edit Mode or with QuietHUD switched off) until a reload. It stays round now.
-- **Forever Dual Gathering before QuietHUD's first fade:** with QuietHUD switched off or the minimap's Fade unticked at login, a scan or its HUD before you switched it on could make the minimap fade further than set and go blank in buildings and cities. Fixed.
-- **`/qhud myarrow`** takes capital letters (`OFF`, `On`, `Size 20`). It says the arrow is showing when it is, also with the minimap's Fade unticked and a Shown of its own. `/qhud myarrow test` works with QuietHUD switched off or the minimap's Fade unticked, and puts the game's icons back after its 30 seconds even if you switch QuietHUD off meanwhile.
-- **Key bindings:** the settings window, `/qhud target` and the README still sent you to Keybindings, AddOns. QuietHUD's keys have their own section since 1.7.5-beta1: Esc, Options, Keybindings, QuietHUD.
-- `install.ps1` stops with "WoW not found" when it can't find the game folder, instead of copying the files into the folder you ran it from.
-
-## 1.7.5-beta2
-
-A test build. Your settings carry over. Everything in 1.7.5-beta1, plus:
-
-### Changed
-
-- **WackyBars' two Caps bars** (WackyBars 0.6.0 and later) follow their row on the Action bars page and move with Pixel shift, like its other bars.
-- `install.ps1` finds WoW in a Lutris install on Linux by itself.
-
-## 1.7.5-beta1
-
-A test build. Your settings carry over.
-
-### Added
-
-- **Your own minimap arrow, for Questie players** (`/qhud myarrow on`, off unless you turn it on, a chat command only). The game's arrow can't be faded, so this hides it and draws QuietHUD's own arrow and party dots, which fade with the minimap. Know the cost before you turn it on. Hiding the game's arrow hides the game's other minimap icons too (flight master, innkeeper and other town icons) unless your minimap's Shown is 1.00. Quest icons stay because Questie draws them, and it refuses to turn on without Questie. Herbs, ore and anything else you track still show, the arrow steps aside while a tracking spell is on. `/qhud myarrow size 24` makes the arrow smaller or bigger (12 to 48, it starts at 32). If the game's bright arrow is still there, `/qhud myarrow` tells you what's in the way. `/qhud myarrow off` puts everything back.
+- **One shoulder button or one trigger shows the whole HUD** on a controller. The Show all page's controller part has a box a line: LB+RB and LT+RT as before, then new boxes for LB, RB, LT and RT. Holding a ticked button shows the HUD, so you can read a trigger's actions while everything is faded. Tick as many as you like. Off by default.
+- **Stay shown after I let go** on a controller, a box under the controller boxes: after you let go of a ticked shoulder button or trigger, the whole HUD stays shown for the seconds set by the cog on the Mouse move heading (Elements page), then fades. Picking up the mouse doesn't cut it short. Off by default.
+- **Your own minimap arrow, for Questie players** (`/qhud myarrow on`, off unless you turn it on, a chat command only). The game's arrow can't be faded, so this hides it and draws QuietHUD's own arrow and party dots, which fade with the minimap. Know the cost before you turn it on. Hiding the game's arrow hides the game's other minimap icons too (flight master, innkeeper and other town icons) unless your minimap's Shown is 1.00. Quest icons stay because Questie draws them, and it refuses to turn on without Questie. Herbs, ore and anything else you track still show: the arrow steps aside while a tracking spell is on, and while Forever Dual Gathering's HUD is up. `/qhud myarrow size 24` makes the arrow smaller or bigger (12 to 48, it starts at 32). If the game's bright arrow is still there, `/qhud myarrow` tells you what's in the way. `/qhud myarrow off` puts everything back.
 - **Shrink its icons**, a box on the Minimap's row in the Faded per element list (Opacity page), ticked by default. Since 1.7.4 the game's icons on the minimap get smaller as it fades. If you keep your minimap partly shown and still read it, add the Minimap to that list and untick the box. The icons then keep their full size on the faded map, as they did before. They still go when the minimap is gone.
 
 ### Changed
 
-- **QuietHUD's keys have their own section in Keybindings**, like Bagnon's, instead of sitting loose in AddOns where "Toggle the whole HUD" could be mistaken for the game's own. The names are shorter too: Weapon drawn (toggle), Show all (hold), Show all (toggle), Target highlighted quest mob. Keys you already bound stay bound.
+- **A tidier settings window.** It's 560 tall on every page now, so at UI scale 1.0 it fits the screen without shrinking. The Elements groups fold: click a group's name to open it, one at a time, and the one you opened last is open next time too. The settings that go with a column sit behind a small cog on its heading: Fade (the fade out animation), Show in combat (stay shown after combat), Weapon drawn (keep my weapon drawn), Target (only an enemy target counts), Mouse move and New info (their seconds). The player frame's "while health or power is changing" box is behind a cog by the Player frame row. Show when is called Show all and holds only the keys and the controller boxes that show the whole HUD. The Opacity page keeps every slider and scrolls with the mouse wheel or the scroll bar. Want the window taller? Drag the corner at its bottom right down (up to your screen; it keeps that size), and right-click the corner to go back to the default size. On Extras the pixel shift sliders are one short row each and the quest-mob key's explanation is its hover text. Your settings stay as they were, things just moved.
+- **QuietHUD's keys have their own section in Keybindings** (Esc, Options, Keybindings, QuietHUD), like Bagnon's, instead of sitting loose in AddOns where "Toggle the whole HUD" could be mistaken for the game's own. The names are shorter too: Weapon drawn (toggle), Show all (hold), Show all (toggle), Target highlighted quest mob. Keys you already bound stay bound.
+- **Dungeon or raid** now also counts battlegrounds (arenas still don't), so whatever you tick there, like the minimap, stays shown in a battleground.
+- **WackyBars' two Caps bars** (WackyBars 0.6.0 and later) follow their row on the Action bars page and move with Pixel shift, like its other bars.
+- **Lighter fades.** While something fades, QuietHUD checks what should be shown ten times a second instead of every frame, as it already did at rest. The fade itself still moves every frame, so it looks the same.
+- **One TOC file.** QuietHUD now ships only `QuietHUD.toc` (`QuietHUD_Camelot.toc` is gone). WowUp and CurseForge handle this by themselves. If you install by hand, delete the old `QuietHUD` folder first, or the old file stays and the game keeps reading it.
+- `install.ps1` finds WoW in a Lutris install on Linux by itself, and stops with "WoW not found" when it can't find the game folder, instead of copying the files into the folder you ran it from.
 
 ### Fixed
 
 - **Forever Dual Gathering:** each time it scanned for herbs or ore the minimap flashed to full for about two seconds, and the game's icons came back smaller after every scan. The minimap stays faded through its scans now and the icons keep their size.
+- **Forever Dual Gathering's HUD:** while it's on, the buttons around the minimap (the zone name, tracking, mail) fade with the minimap, and an addon's minimap pin that sets its own opacity (RestedXP's step pin) no longer blinks. After it goes off, the clock, the calendar button and the minimap's border come back, and the minimap stays round. Switching QuietHUD off, or unticking the minimap's Fade, while its HUD or a scan has the minimap puts the minimap and its buttons back to full.
+- **The Add an element list on the Opacity page** now closes on a right click too. Before, a right click or a right drag to turn the camera did nothing while it was open.
+- **The quest key** no longer risks an error where the game won't say who is who, as it can in battlegrounds.
+- **`/qhud state` and `/qhud nav`** no longer stop with an error when the game hides a frame's opacity (Low health on a bar does). They print "hidden by the game" there, and say when another addon took over a frame's opacity (another UI's chat tabs, for example), which is why such a frame may not fade.
 
 ## 1.7.4
 

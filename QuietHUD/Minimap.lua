@@ -764,6 +764,17 @@ do
 		if mapLifted or not mapMaskStep or (mapA or 1) < 0.995 then return end
 		applyMinimapMask(1)
 	end
+	-- The same for the own arrow and the game's icon size: while FDG has the map out applyMap leaves both alone, and a scan does
+	-- not undo them at the lift. With QuietHUD switched off or the Minimap row's Fade unticked during a scan, the loop's last
+	-- write (the map at full) came while the map was out, and after the hand-back FDG put back the icon size it had saved
+	-- (QuietHUD's 0 or shrunk one): the game's icons stayed hidden or small and QuietHUD's arrow stayed up until QuietHUD was
+	-- switched on again or a reload (audit Dec 16, A1). A frame after the hand-back, when the last write wanted the map at full,
+	-- they are set as applyMap(1) would set them. Nothing when QuietHUD never changed them (switched off from login).
+	local function iconsBack()
+		if mapLifted or (mapA or 1) < 0.995 or not (arrowOn or iconsShrunk) then return end
+		showArrow((testUntil and GetTime() < testUntil) and true or false)
+		if not arrowOn then sizeIcons(1) end
+	end
 	local fdgSaid = false
 	local function mapMoved()
 		local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or rawget(_G, "IsAddOnLoaded")
@@ -802,6 +813,7 @@ do
 			iconStep = nil
 			C_Timer.After(0, putPartsBack)
 			if owed then C_Timer.After(0, fullMaskBack) end
+			C_Timer.After(0, iconsBack)
 		end
 		if ns.wakeLoop then ns.wakeLoop() end
 	end
@@ -848,11 +860,17 @@ do
 	-- here at the start and at the end, not left to the loop: with QuietHUD switched off or the Minimap row's Fade unticked
 	-- the loop does not set the map, so the test drew nothing, and one switched off during the test left the arrow up and the
 	-- game's icons off (audit Nov 29, F5).
+	-- The minimap comes up for the test the way a new zone brings it up (the Minimap row's New info): at the default Faded of 0
+	-- the map is shrunk to nothing at rest, and the test drew on it unseen. A second test typed meanwhile runs its own 30
+	-- seconds; the first one's timer leaves it be (audit Dec 16, A2).
 	ns.arrowTest = function()
-		testUntil = GetTime() + 30
+		local mine = GetTime() + 30
+		testUntil = mine
+		ns.mapUntil = math.max(ns.mapUntil or 0, mine)
 		applyMap(mapA or 1)
 		if arrowOn then watchDots() end
 		C_Timer.After(30.1, function()
+			if testUntil ~= mine then return end
 			testUntil = nil
 			applyMap(mapA or 1)
 			if watchDots then watchDots() end
@@ -881,6 +899,8 @@ do
 			why = "Darken the minimap is ticked (Opacity page), and the dark layer dims the game's arrow already"
 		elseif mapMaskContested then
 			why = "another addon holds the minimap's shape, so the minimap is darkened and the dark layer dims the game's arrow"
+		elseif not mapMaskUsable() and mapNeedsSolidAlpha() then -- (audit Dec 16, A3: SexyMap's corner shapes, in a building or city)
+			why = "your minimap's shape is neither round nor square, so in buildings and cities it is darkened and the dark layer dims the game's arrow"
 		elseif trackingOn() then
 			why = "a tracking spell is on (" .. tostring(trackingName or "see the tracking button on the minimap")
 				.. "), and it steps aside so what you track stays on the map"

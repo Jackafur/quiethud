@@ -269,7 +269,8 @@ local function update(dt, stepOnly)
 				ns.lastMoveReason, ns.lastSpeedText, tostring(DB.fadeMinimap), tostring(DB.trigMap), tostring(DB.idle)))
 		end
 
-		local moved = now < ns.moveUntil
+		-- (not while away: AFK on a boat, a zeppelin or the tram, the game moves you and the flag stays; audit Dec 16, B1)
+		local moved = not away and now < ns.moveUntil
 		-- (frames added with /qhud add bars count for mouse over with their children: a Naowh bag counter is an empty holder with its card as a child)
 		local barNames = woc.groupHover() -- (without the bars that have Mouse over of their own, woc.mouseBars)
 		vis.bars = triggered(DB.trigBars, wake, moved, false, combat, inside, barNames, false,

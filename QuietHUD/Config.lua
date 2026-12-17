@@ -20,6 +20,15 @@ local WIN = { width = 720, height = 560, gridFade = 156, gridFirst = 206, gridPi
 
 -- Hover help: what each trigger column means (by its bit, and the Fade column), and what each element is (by its name, the
 -- same on the Elements grid and the Opacity page).
+-- Another addon's name goes into a hover text only while that addon is loaded (the owner, 2026-11-12: nobody without it sees
+-- any text for it; audit Dec 16, B4). Worked out when the text shows: the quest guide rows' addon, and Spy.
+local function guideLoaded() return ns.guideAddon and ns.guideAddon() and ns.guideName() or nil end -- (RestedXP, Guidelime, Polestar)
+local function spyLoaded()
+	local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	if not isLoaded then return false end
+	local ok, on = pcall(isLoaded, "Spy")
+	return ok and on and true or false
+end
 local HELP = {
 	cols = {
 		fade = "Ticked: it fades when nothing shows it. Unticked: it never fades and stays at its opacity from the Opacity page (fully solid on Global). The cog: how long the fade out takes.",
@@ -29,7 +38,12 @@ local HELP = {
 		[9] = "Shown while you have a target. The cog: only an enemy target counts.",
 		[10] = "Shown while you move the mouse or turn the camera with it, and for a few seconds after (how long: the cog on this heading).",
 		[2] = "Shown while you move, and for a moment after you stop.",
-		[3] = "Shown for a while when there is something new: quest progress for the tracker and RestedXP, a chat message for the chat, a new zone for the minimap. How long: the cog on this heading (the Chat page for the chat).",
+		[3] = function()
+			local guide = guideLoaded()
+			return "Shown for a while when there is something new: quest progress for the tracker" .. (guide and (" and " .. guide) or "")
+				.. ", a chat message for the chat, a new zone for the minimap" .. (spyLoaded() and ", Spy's alarm for Spy's window" or "")
+				.. ". How long: the cog on this heading (the Chat page for the chat)."
+		end,
 		[4] = "Shown while your mouse is over it. For mouse over only, leave just this box ticked.",
 		[6] = "Shown while you are inside a dungeon, a raid or a battleground.",
 	},
@@ -78,7 +92,11 @@ local COGS = {
 	[8] = { "check", "keepDrawn", "Keep my weapon drawn after spells, chests and crafting", "When the game puts your weapon away by itself (a buff, a chest, a lock, crafting, looting), QuietHUD draws it again as soon as the cast is over, so the HUD stays shown. You will see your character draw the weapon again. Pressing the sheath key still puts it away, and then Weapon drawn stops showing the HUD. Not while mounted, swimming, dead, on a flight path or in a fight." },
 	[9] = { "check", "targetEnemy", "Only an enemy target counts", "The Target column then shows things only while your target is something you can attack. A vendor, a quest giver or a friendly player leaves the HUD faded. Unticked (default): any target counts." },
 	[10] = { "slider", "mouseSeconds", "Stay shown after the mouse stops (seconds)", 1, 60, 1, "%.0f", nil, nil, "How long an element stays shown after you stop moving the cursor, turning the camera or moving a controller stick. With a controller, also how long the whole HUD stays shown after you let go of a button, with Stay shown after I let go ticked (Show all page, under Controller)." },
-	[3] = { "slider", "questSeconds", "Stay shown after quest progress or a new zone (seconds)", 3, 180, 1, "%.0f", nil, nil, "How long the tracker, the minimap, RestedXP and Spy's window (after its alarm) stay shown after something new. The chat has its own on the Chat page." },
+	[3] = { "slider", "questSeconds", "Stay shown after quest progress or a new zone (seconds)", 3, 180, 1, "%.0f", nil, nil, function()
+		local names = { "the tracker", "the minimap", guideLoaded() }
+		if spyLoaded() then names[#names + 1] = "Spy's window (after its alarm)" end
+		return "How long " .. table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names] .. " stay shown after something new. The chat has its own on the Chat page."
+	end },
 	rows = {
 		["Player frame"] = { "check", "notFullShows", "Show the player frame while health or power is changing", "Shows the player frame only, while your health or your power bar goes up or down and for a few seconds after (3, or 8 for mana, which waits a moment before it comes back). In practice: until you are topped off. The game does not let addons read your health or power, so QuietHUD goes by them changing. Hide in combat on the Player frame row still wins in a fight." },
 	},
@@ -109,7 +127,7 @@ local PAGES = {
 			right = { "peekTapCtrl", "Tap Ctrl to toggle", PEEK.tapHelp, untick = PEEK.holdKeys } },
 		{ "check", "peekShift", "While I hold Shift", PEEK.holdHelp, untick = PEEK.tapKeys,
 			right = { "peekTapShift", "Tap Shift to toggle", PEEK.tapHelp, untick = PEEK.holdKeys } },
-		{ "check", "peekLinger", "Stay shown while the mouse moves after I let go", "For the While I hold boxes and the hold key. Let go with the mouse still and the HUD fades after the short wait below. Let go while moving the mouse and it stays shown until the mouse stops, so you can reach a button and click it. Once the mouse is on an element with Mouse over ticked, that keeps it shown." },
+		{ "check", "peekLinger", "Stay shown while the mouse moves after I let go", "For the While I hold boxes, the controller boxes and the hold key. Let go with the mouse still and the HUD fades after the short wait below. Let go while moving the mouse and it stays shown until the mouse stops, so you can reach a button and click it. Once the mouse is on an element with Mouse over ticked, that keeps it shown." },
 		{ "slider", "peekLingerSeconds", "Wait for the mouse (seconds)", 0.1, 2, 0.05, "%.2f", nil, nil, "With Stay shown while the mouse moves ticked: how long the HUD waits for the mouse to move after you let go, and how long the mouse can stop on the way before the HUD fades. Higher is easier to reach a button, lower fades sooner after a plain look.", 420 },
 		{ "note", "Or bind a key: Esc, Options, Keybindings, QuietHUD (one to hold, one to toggle)." },
 		-- The controller's own part, only with a controller enabled in the game's options (like the Controller rows): both of a
