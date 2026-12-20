@@ -9,7 +9,8 @@ local SKULL = 8
 
 local DEFAULT_LISTS = {
 	-- (the game's controller layout, its bar, dot and button reminder box: the Controller row, Settings.lua)
-	bars = { "StatusTrackingBarManager", "StanceBar", "PossessActionBar", "MultiCastActionBarFrame" },
+	-- (the game's XP and reputation bars: the XP bar row, Settings.lua)
+	bars = { "StanceBar", "PossessActionBar", "MultiCastActionBarFrame" },
 	player = { "PlayerFrame" },
 	hud = { "QuietHUDWarlockHud", "QuietHUDWarlockMulti", "WarlockHudMultiTargetWindow" }, -- Warlock HUD (woc.watchWarlockHud), and frames you add with /qhud add hud
 	quest = { "ObjectiveTrackerFrame", "Questie_BaseFrame" }, -- Questie hides the game's tracker and shows its own
@@ -152,8 +153,7 @@ do
 		table.insert(d.parts.bars, n)
 		table.insert(d.hoverAll, n)
 	end
-	-- Its XP bar (Dominos_Progress, ids "exp" and "artifact" in its main.lua): like the game's own XP bar
-	-- (StatusTrackingBarManager), not counted for mouse over.
+	-- Its XP bar (Dominos_Progress, ids "exp" and "artifact" in its main.lua): not counted for mouse over.
 	table.insert(d.parts.bars, "DominosFrameexp")
 	table.insert(d.parts.bars, "DominosFrameartifact")
 	d.all = {}

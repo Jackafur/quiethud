@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.6
+
+Your settings carry over.
+
+### Added
+
+- **XP bar**, a new row on the Elements page (under Bars), with its own Shown on the Opacity page. It's the game's XP bar and the reputation bar if you track one. It used to fade with the Action bars row and there was no way to leave it out. Untick Fade on the XP bar row and it stays solid while your action bars fade. The row starts as a copy of your Action bars row. One thing is different: with Mouse over ticked, the XP bar now comes up when your mouse is on the XP bar, not when it's on an action bar.
+
 ## 1.7.5
 
 Your settings carry over. If you ran the 1.7.5 betas, this is beta6 with a few small fixes.

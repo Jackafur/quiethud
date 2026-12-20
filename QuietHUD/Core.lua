@@ -1368,6 +1368,14 @@ MIGRATIONS[6] = function(saved)
 		if fades == true and not has and peak < idle - 0.001 then saved[key] = math.min(idle * peak / base, peak) end
 	end
 end
+-- 1.7.5 to 1.7.6. The game's XP bar got a row of its own (Dec 19); it faded with the Action bars row before, so the row
+-- starts as a copy of it: Fade, what shows it, Shown, and a Faded of its own. (Every older file needs it, so no version check;
+-- a value of the wrong kind is put right by initDB, as any other.)
+MIGRATIONS[7] = function(saved)
+	for _, k in ipairs({ "fade", "trig", "ov", "fd" }) do
+		if saved[k .. "XpBar"] == nil then saved[k .. "XpBar"] = saved[k .. "Bars"] end
+	end
+end
 local dbLoaded = false
 local function initDB()
 	if dbLoaded then return end

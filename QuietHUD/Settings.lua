@@ -106,7 +106,7 @@ local DEFAULTS = {
 -- The saved file's version. A file from before the launch build has none and is not read: everyone starts on these
 -- defaults. A later change that renames or removes a setting, or changes what one means, adds a step to MIGRATIONS and
 -- raises this number (see initDB in Core.lua).
-local SETTINGS_VERSION = 6
+local SETTINGS_VERSION = 7
 
 -- The unit frame, aura and alert rows, the cast bar and the breath bar, and Dominos. Each has its own frames, its own row in
 -- the trigger grid (Fade and triggers) and its own opacity; their settings are named after the group (fadeTarget,
@@ -127,6 +127,12 @@ local SPLIT = {
 	-- woc.applyPetBar writes them), which keeps only Hide hotkeys, Hide names and Click through for it. hover: what Mouse over
 	-- looks at (Frames.lua adds WackyBars' holders). Not counted when the Opacity columns split.
 	{ g = "petBar", label = "Pet bar", frames = {}, uncounted = true },
+	-- The game's XP bar, with the reputation bar (a CurseForge ask, Dec 18: "my exp bar to stay solid while my action bars
+	-- fade"; the owner's yes, Dec 19). It was in the Action bars row, with no box anywhere to leave it out; the row starts as a
+	-- copy of that one (MIGRATIONS[7]). The frame faded is the game's holder of both bars. Edit Mode moves the bars themselves
+	-- and the holder stays where it was made, a strip at the bottom of the screen, so mouse over looks at the bars (hover).
+	{ g = "xpBar", label = "XP bar", frames = { "StatusTrackingBarManager" }, uncounted = true, ownedHover = true,
+		hover = { "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" } },
 	-- The game's controller layout, a group of its own, one row per piece (the owner, Nov 12: "it should have its own row if the
 	-- controller thing is turned on", then "controller should be its own main section ... seperate things indvidually"): its
 	-- action bar in place of Action Bar 1, the aiming dot in the middle of the screen, and the button reminder box at the top
@@ -277,7 +283,7 @@ SPLIT.mainTrig = { "trigBars", "trigPlayer", "trigUnits", "trigTracker", "trigCh
 -- column. (The cast bar and the breath bar have no grid row: they only appear when they are needed, so they are only on the
 -- Opacity page.)
 SPLIT.groups = {
-	{ "Bars", { "Action bars", "Pet bar", "Bags bar", "Menu bar", "Dominos", "Cast bar", "Breath bar" } },
+	{ "Bars", { "Action bars", "Pet bar", "XP bar", "Bags bar", "Menu bar", "Dominos", "Cast bar", "Breath bar" } },
 	{ "Controller", { "Controller bar", "Aiming dot", "Button reminder" }, when = padSetUp },
 	{ "Unit frames", { "Player frame", "Target and focus", "Pet frame", "Party and raid", "Party panel" } },
 	{ "Auras and alerts", { "Buffs", "Debuffs", "Cooldown trackers", "Alerts" } },
