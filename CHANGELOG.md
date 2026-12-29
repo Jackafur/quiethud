@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.7
+
+Your settings carry over.
+
+### Fixed
+
+- **Controller: the d-pad stopped on the bag title.** With your bags open, moving across a row jumped up to the bag's title in the middle and then on to another row. Now it goes straight across. It happened with "move bags" off too. Dragging the bags by the title works as before.
+
 ## 1.7.6
 
 Your settings carry over.

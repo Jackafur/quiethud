@@ -125,6 +125,7 @@ do
 		shownX, shownY = nil, nil
 	end
 
+	local hookTitle -- (below, after the drag)
 	local function applyBags()
 		local alpha = bagOpacity()
 		-- (nothing is moved during combat; this runs again when it ends)
@@ -141,14 +142,7 @@ do
 					if nx ~= dx or ny ~= dy then placeBags(nx, ny) end
 					shownX, shownY = nx, ny
 				end
-				-- The title bar takes the mouse only while QuietHUD moves the bags (the windows themselves always do).
-				for _, f in ipairs(bagFrames()) do
-					local title = f.TitleContainer
-					if not f.qhTitleMouse and title and title.EnableMouse then
-						title:EnableMouse(true)
-						f.qhTitleMouse = true
-					end
-				end
+				for _, f in ipairs(bagFrames()) do hookTitle(f) end
 			end
 		end
 		for _, f in ipairs(bagFrames()) do
@@ -195,6 +189,26 @@ do
 		dragDriver:SetScript("OnUpdate", dragStep)
 	end
 
+	-- The title bar takes the mouse from the first time QuietHUD moves the bags, not before (the windows themselves always do).
+	-- The game's controller navigation takes any frame with a mouse script for a button (SmartNavigation_CanFocusFrame), so
+	-- in the open bags the title became a stop in the middle of the slots (a CurseForge report, Dec 29). It is told to skip the
+	-- title, as the game does for its own button there. The game refuses that mark while its combat restriction is on (which can
+	-- outlast the fight a little): then the title waits for the next time the bags are laid out.
+	hookTitle = function(f)
+		local title = f.TitleContainer
+		if f.qhTitleMouse or not (title and title.EnableMouse and title.HookScript) then return end
+		local skip = _G.SmartNavigation_MarkFrameIgnored
+		if skip then
+			local restricted = _G.C_RestrictedActions and _G.C_RestrictedActions.IsAddOnRestrictionActive
+			if restricted and Enum.AddOnRestrictionType and restricted(Enum.AddOnRestrictionType.Combat) then return end
+			skip(title)
+		end
+		f.qhTitleMouse = true
+		title:EnableMouse(true)
+		title:HookScript("OnMouseDown", function(_, button) startDrag(f, button) end)
+		title:HookScript("OnMouseUp", endDrag)
+	end
+
 	-- The hooks stay for the whole session (a hook cannot be taken off); with moving off they only keep the opacity.
 	local function hookFrame(f)
 		if f.qhHooked then return end
@@ -206,11 +220,6 @@ do
 			if alpha ~= 1 then self:SetAlpha(alpha) end
 			if C_Timer and C_Timer.After then C_Timer.After(0, applyBags) end
 		end)
-		local title = f.TitleContainer
-		if title and title.HookScript then
-			title:HookScript("OnMouseDown", function(_, button) startDrag(f, button) end)
-			title:HookScript("OnMouseUp", endDrag)
-		end
 	end
 
 	-- Applies the bag settings. (Called after every settings change and when a drag ends.)
